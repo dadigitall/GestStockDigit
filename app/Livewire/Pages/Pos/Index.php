@@ -568,9 +568,18 @@ class Index extends Component
 
     public function returnSale($saleId)
     {
+        abort_unless(auth()->user()->can('cancel sales'), 403);
+
         $originalSale = Sale::where('company_id', auth()->user()->company_id)
             ->with('items.product')
             ->findOrFail($saleId);
+
+        // Idempotence : une vente déjà remboursée/annulée ne peut pas l'être à nouveau.
+        if (in_array($originalSale->status, ['refunded', 'cancelled'])) {
+            session()->flash('error', 'Cette vente a déjà été remboursée ou annulée.');
+
+            return;
+        }
 
         DB::beginTransaction();
         try {

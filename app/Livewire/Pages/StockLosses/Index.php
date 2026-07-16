@@ -3,9 +3,11 @@
 namespace App\Livewire\Pages\StockLosses;
 
 use App\Models\Product;
+use App\Models\ProductStore;
 use App\Models\StockLoss;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -139,15 +141,24 @@ class Index extends Component
 
     public function save()
     {
+        abort_unless(auth()->user()->can('create stock losses'), 403);
+
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'productId' => 'required|exists:products,id',
+            'productId' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'lossType' => 'required|string|max:30',
             'quantity' => 'required|numeric|min:0.01',
             'unitPrice' => 'required|numeric|min:0',
         ]);
 
-        $companyId = auth()->user()->company_id;
         $storeId = auth()->user()->store_id ?? auth()->user()->stores->first()?->id;
+
+        if (! $storeId) {
+            session()->flash('error', 'Aucun magasin associé à votre compte.');
+
+            return;
+        }
         $total = (float) $this->quantity * (float) $this->unitPrice;
 
         DB::transaction(function () use ($companyId, $storeId, $total) {
@@ -187,48 +198,80 @@ class Index extends Component
     {
         $storeId = $loss->store_id;
 
-        // Decrement stock
-        $pivot = DB::table('product_store')
-            ->where('product_id', $loss->product_id)
-            ->where('store_id', $storeId)
-            ->first();
+        $product = Product::where('company_id', $loss->company_id)
+            ->lockForUpdate()
+            ->find($loss->product_id);
 
-        if ($pivot) {
-            DB::table('product_store')
-                ->where('id', $pivot->id)
-                ->decrement('stock_quantity', $loss->quantity);
+        if (! $product) {
+            return;
         }
+
+        $stockBefore = $product->stock_quantity;
+
+        // Décrémente le stock global ET le pivot magasin (cohérence global/pivot).
+        $product->decrement('stock_quantity', $loss->quantity);
+
+        $pivot = ProductStore::firstOrCreate(
+            ['product_id' => $loss->product_id, 'store_id' => $storeId],
+            ['stock_quantity' => 0]
+        );
+        $pivot->decrement('stock_quantity', $loss->quantity);
+
+        $validTypes = ['breakage', 'loss', 'expiry', 'donation', 'sample', 'internal_consumption'];
 
         StockMovement::create([
             'company_id' => $loss->company_id,
             'store_id' => $storeId,
             'product_id' => $loss->product_id,
             'user_id' => auth()->id(),
-            'type' => 'loss_out',
-            'quantity' => $loss->quantity,
-            'unit_price' => $loss->unit_price,
-            'total' => $loss->total_value,
-            'reference' => $loss->reference,
+            'type' => in_array($loss->loss_type, $validTypes) ? $loss->loss_type : 'loss',
+            'quantity' => -1 * (float) $loss->quantity, // négatif : sortie de stock
+            'stock_before' => $stockBefore,
+            'stock_after' => $stockBefore - $loss->quantity,
+            'unit_cost' => $loss->unit_price,
+            'reference_type' => 'stock_loss',
+            'reference_id' => $loss->id,
             'notes' => 'Pertes et casses: '.$loss->loss_type.' - '.($loss->reason ?: ''),
-            'movement_date' => now(),
         ]);
     }
 
     public function approve(int $id)
     {
-        $loss = StockLoss::findOrFail($id);
-        $loss->update([
-            'status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => now(),
-        ]);
+        abort_unless(auth()->user()->can('approve stock losses'), 403);
 
-        $this->applyStockLoss($loss);
+        $loss = StockLoss::where('company_id', auth()->user()->company_id)->findOrFail($id);
+
+        // Idempotence : n'appliquer qu'une perte en attente.
+        if ($loss->status !== 'pending') {
+            session()->flash('error', 'Cette perte a déjà été traitée.');
+
+            return;
+        }
+
+        DB::transaction(function () use ($loss) {
+            $loss->update([
+                'status' => 'approved',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
+            ]);
+
+            $this->applyStockLoss($loss);
+        });
     }
 
     public function reject(int $id)
     {
-        StockLoss::findOrFail($id)->update(['status' => 'rejected']);
+        abort_unless(auth()->user()->can('approve stock losses'), 403);
+
+        $loss = StockLoss::where('company_id', auth()->user()->company_id)->findOrFail($id);
+
+        if ($loss->status !== 'pending') {
+            session()->flash('error', 'Cette perte a déjà été traitée.');
+
+            return;
+        }
+
+        $loss->update(['status' => 'rejected']);
     }
 
     public function viewDetail(int $id)
