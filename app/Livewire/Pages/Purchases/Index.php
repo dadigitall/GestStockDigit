@@ -261,6 +261,12 @@ class Index extends Component
     {
         $requisition = $this->requisitionForCompany($requisition->id);
 
+        if ($requisition->status !== 'draft') {
+            session()->flash('error', 'Seule une demande en brouillon peut être soumise.');
+
+            return;
+        }
+
         $requisition->update(['status' => 'submitted']);
         session()->flash('message', 'Demande soumise.');
     }
@@ -271,6 +277,19 @@ class Index extends Component
 
         if (! auth()->user()->can('approve purchases')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour approuver les demandes.');
+
+            return;
+        }
+
+        if ($requisition->status !== 'submitted') {
+            session()->flash('error', 'Seule une demande soumise peut être approuvée.');
+
+            return;
+        }
+
+        // Séparation des tâches : on ne peut pas approuver sa propre demande.
+        if ($requisition->requested_by === auth()->id()) {
+            session()->flash('error', 'Vous ne pouvez pas approuver votre propre demande.');
 
             return;
         }
@@ -293,6 +312,12 @@ class Index extends Component
             return;
         }
 
+        if ($requisition->status !== 'submitted') {
+            session()->flash('error', 'Seule une demande soumise peut être rejetée.');
+
+            return;
+        }
+
         $requisition->update([
             'status' => 'rejected',
             'rejected_by' => auth()->id(),
@@ -305,6 +330,12 @@ class Index extends Component
     {
         $requisition = $this->requisitionForCompany($requisition->id);
 
+        if (! in_array($requisition->status, ['draft', 'submitted'])) {
+            session()->flash('error', 'Cette demande ne peut plus être annulée.');
+
+            return;
+        }
+
         $requisition->update(['status' => 'cancelled']);
         session()->flash('message', 'Demande annulée.');
     }
@@ -312,6 +343,12 @@ class Index extends Component
     public function cancelPO(PurchaseOrder $po)
     {
         $po = $this->purchaseOrderForCompany($po->id);
+
+        if (in_array($po->status, ['received', 'cancelled'])) {
+            session()->flash('error', 'Une commande réceptionnée ou déjà annulée ne peut pas être annulée.');
+
+            return;
+        }
 
         $po->update(['status' => 'cancelled']);
         session()->flash('message', 'Commande annulée.');
@@ -484,6 +521,12 @@ class Index extends Component
     public function sendPO(PurchaseOrder $po)
     {
         $po = $this->purchaseOrderForCompany($po->id);
+
+        if (! in_array($po->status, ['draft', 'pending'])) {
+            session()->flash('error', 'Seule une commande en brouillon peut être envoyée.');
+
+            return;
+        }
 
         $po->update(['status' => 'sent']);
         session()->flash('message', 'Commande envoyée au fournisseur.');
