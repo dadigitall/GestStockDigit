@@ -34,7 +34,7 @@ class Company extends Model
 
     public static function current(): ?self
     {
-        return auth()->user()->company;
+        return auth()->user()?->company;
     }
 
     public function stores()

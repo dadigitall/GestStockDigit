@@ -139,9 +139,22 @@ class AuditService
             return null;
         }
 
-        $sensitive = ['password', 'password_confirmation', 'remember_token', 'two_factor_secret'];
+        $sensitive = [
+            'password', 'password_confirmation', 'remember_token',
+            'two_factor_secret', 'two_factor_recovery_codes',
+            'api_token', 'secret', 'token',
+        ];
 
-        return array_diff_key($values, array_flip($sensitive));
+        $clean = [];
+        foreach ($values as $key => $value) {
+            if (in_array($key, $sensitive, true)) {
+                continue;
+            }
+            // Nettoyage récursif des structures imbriquées (ex. payloads JSON).
+            $clean[$key] = is_array($value) ? $this->sanitize($value) : $value;
+        }
+
+        return $clean;
     }
 
     public static function guessEntityType(string $module): ?string

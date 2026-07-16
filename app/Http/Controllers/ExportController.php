@@ -161,7 +161,7 @@ class ExportController extends Controller
         $rows = array_map(fn ($l) => [
             $l['created_at'] ?? '', $l['user_name'] ?? $l['user_id'] ?? '',
             $l['action'] ?? '', $l['entity_type'] ?? '', $l['entity_id'] ?? '',
-            is_string($l['details'] ?? null) ? substr($l['details'], 0, 200) : '',
+            is_string($l['reason'] ?? null) ? substr($l['reason'], 0, 200) : '',
             $l['ip_address'] ?? '',
         ], $data);
 
