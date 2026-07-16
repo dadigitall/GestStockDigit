@@ -11,9 +11,11 @@ use App\Models\Product;
 use App\Models\ProductStore;
 use App\Models\StockMovement;
 use App\Models\Store;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Index extends Component
 {
@@ -73,6 +75,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view inventory'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->pluck('name', 'id')->toArray();
         $this->categories = Category::where('company_id', $companyId)->pluck('name', 'id')->toArray();
@@ -503,6 +506,12 @@ class Index extends Component
 
     public function validateInventory($id)
     {
+        if (! auth()->user()->can('validate inventory')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour valider les inventaires.');
+
+            return;
+        }
+
         $inventory = Inventory::findOrFail($id);
         if (! $inventory->canBeValidated()) {
             session()->flash('error', 'Cet inventaire ne peut pas être validé.');
@@ -577,6 +586,105 @@ class Index extends Component
     public function closeDetail()
     {
         $this->detailId = null;
+    }
+
+    // ─── Export ───
+
+    public function exportCsv($id): StreamedResponse
+    {
+        $inventory = Inventory::with('items.product', 'store', 'category', 'location')
+            ->findOrFail($id);
+
+        $filename = "inventaire_{$inventory->reference}.csv";
+        $headers = [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+        ];
+
+        $callback = function () use ($inventory) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, ['Produit', 'Référence', 'Stock théorique', 'Stock physique', 'Écart', 'Valeur écart', 'Justification', 'Décision']);
+
+            foreach ($inventory->items as $item) {
+                fputcsv($handle, [
+                    $item->product?->name ?? $item->product_name ?? 'N/A',
+                    $item->product?->reference ?? '',
+                    (float) ($item->theoretical_quantity ?? 0),
+                    (float) ($item->physical_quantity ?? 0),
+                    (float) ($item->discrepancy_quantity ?? 0),
+                    (float) ($item->discrepancy_value ?? 0),
+                    $item->justification ?? '',
+                    $item->decision ?? '',
+                ]);
+            }
+
+            fputcsv($handle, []);
+            fputcsv($handle, ['Total écart quantité', (float) $inventory->total_discrepancies]);
+            fputcsv($handle, ['Total écart valeur', (float) $inventory->total_discrepancy_value]);
+
+            fclose($handle);
+        };
+
+        return new StreamedResponse($callback, 200, $headers);
+    }
+
+    public function exportExcel($id): StreamedResponse
+    {
+        $inventory = Inventory::with('items.product', 'store', 'category', 'location')
+            ->findOrFail($id);
+
+        $companyName = auth()->user()->company->name ?? 'Entreprise';
+        $filename = "inventaire_{$inventory->reference}.xls";
+        $headers = [
+            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+        ];
+
+        $html = '<html xmlns:o="http://www.w3.org/TR/REC-html40" xmlns:x="urn:schemas-microsoft-com:office:excel">
+            <head><meta charset="UTF-8">
+            <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Inventaire</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+            <style>td,th{padding:4px 8px;border:1px solid #ccc;font-size:11px;} th{background:#f0f0f0;font-weight:bold;}</style></head>
+            <body>
+            <h2>Inventaire ' . e($inventory->reference) . '</h2>
+            <p>' . e($companyName) . ' — ' . ($inventory->store?->name ?? 'Tous magasins') . ' — ' . e($inventory->typeLabel($inventory->type)) . '</p>
+            <table>
+            <tr><th>Produit</th><th>Référence</th><th>Stock théorique</th><th>Stock physique</th><th>Écart</th><th>Valeur écart</th><th>Justification</th><th>Décision</th></tr>';
+
+        foreach ($inventory->items as $item) {
+            $html .= '<tr>
+                <td>' . e($item->product?->name ?? $item->product_name ?? 'N/A') . '</td>
+                <td>' . e($item->product?->reference ?? '') . '</td>
+                <td>' . number_format($item->theoretical_quantity ?? 0, 2, ',', ' ') . '</td>
+                <td>' . number_format($item->physical_quantity ?? 0, 2, ',', ' ') . '</td>
+                <td>' . number_format($item->discrepancy_quantity ?? 0, 2, ',', ' ') . '</td>
+                <td>' . number_format($item->discrepancy_value ?? 0, 0, ',', ' ') . '</td>
+                <td>' . e($item->justification ?? '') . '</td>
+                <td>' . e($item->decision ?? '') . '</td>
+            </tr>';
+        }
+
+        $html .= '</table>
+            <br><strong>Total écart quantité :</strong> ' . number_format($inventory->total_discrepancies ?? 0, 2, ',', ' ') . '<br>
+            <strong>Total écart valeur :</strong> ' . number_format($inventory->total_discrepancy_value ?? 0, 0, ',', ' ') . ' F
+            </body></html>';
+
+        return new StreamedResponse(function () use ($html) {
+            echo $html;
+        }, 200, $headers);
+    }
+
+    public function exportPdf($id)
+    {
+        $inventory = Inventory::with('items.product', 'store', 'category', 'location')
+            ->findOrFail($id);
+
+        $companyName = auth()->user()->company->name ?? 'Entreprise';
+        $data = compact('inventory', 'companyName');
+
+        $pdf = Pdf::loadView('inventories.export-pdf', $data);
+        return $pdf->download("inventaire_{$inventory->reference}.pdf");
     }
 
     // ─── Helpers ───

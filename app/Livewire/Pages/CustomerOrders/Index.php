@@ -5,7 +5,13 @@ namespace App\Livewire\Pages\CustomerOrders;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\CustomerOrderItem;
+use App\Models\CustomerPayment;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\Lot;
 use App\Models\Product;
+use App\Models\StockMovement;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -54,6 +60,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view orders'), 403);
         $companyId = auth()->user()->company_id;
         $this->customers = Customer::where('company_id', $companyId)
             ->where('is_active', true)
@@ -123,7 +130,9 @@ class Index extends Component
             return;
         }
 
-        $price = (float) ($product->sale_price ?? 0);
+        $customer = $this->customerId ? Customer::find($this->customerId) : null;
+        $price = $product->getPriceForCustomer($customer, 1, auth()->user()->store_id);
+
         $this->cart[] = [
             'id' => $product->id,
             'name' => $product->name,
@@ -346,15 +355,62 @@ class Index extends Component
 
     public function confirm($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::with('items.product')->findOrFail($id);
         if ($order->status !== 'draft') {
             session()->flash('error', 'Action non autorisée.');
 
             return;
         }
 
-        $order->update(['status' => 'confirmed']);
-        session()->flash('message', "Commande {$order->reference} confirmée.");
+        DB::beginTransaction();
+        try {
+            foreach ($order->items as $item) {
+                $product = $item->product;
+                if ($product && $product->is_stockable) {
+                    $stockQty = $product->convertToPurchaseQuantity($item->quantity);
+                    $available = $product->stock_quantity - $product->reserved_stock;
+                    if ($stockQty > $available) {
+                        $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                        if (! $negativeStock) {
+                            DB::rollBack();
+                            session()->flash('error', "Stock insuffisant pour {$item->product_name}.");
+
+                            return;
+                        }
+                    }
+                    $product->increment('reserved_stock', $stockQty);
+                }
+
+                if ($product && $product->track_expiry) {
+                    $validLots = Lot::where('product_id', $product->id)
+                        ->where('remaining_quantity', '>', 0)
+                        ->where(function ($q) {
+                            $q->whereNull('expiry_date')->orWhere('expiry_date', '>', now());
+                        })
+                        ->count();
+                    if ($validLots === 0) {
+                        DB::rollBack();
+                        session()->flash('error', "Tous les lots de {$item->product_name} sont expirés.");
+
+                        return;
+                    }
+                }
+            }
+
+            if ($order->customer && $order->customer->wouldExceedCredit($order->total)) {
+                DB::rollBack();
+                session()->flash('error', 'Ce client a atteint son plafond de crédit.');
+
+                return;
+            }
+
+            $order->update(['status' => 'confirmed']);
+            DB::commit();
+            session()->flash('message', "Commande {$order->reference} confirmée. Stock réservé.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Erreur : '.$e->getMessage());
+        }
     }
 
     public function startPreparing($id)
@@ -385,7 +441,7 @@ class Index extends Component
 
     public function markDelivered($id)
     {
-        $order = CustomerOrder::with('items')->findOrFail($id);
+        $order = CustomerOrder::with('items.product')->findOrFail($id);
         if ($order->status !== 'ready') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -395,14 +451,40 @@ class Index extends Component
         DB::beginTransaction();
         try {
             foreach ($order->items as $item) {
+                $product = $item->product;
+                $deliveredQty = $item->quantity;
+
+                if ($product && $product->is_stockable) {
+                    $stockQty = $product->convertToPurchaseQuantity($deliveredQty);
+                    $stockBefore = $product->stock_quantity;
+
+                    $product->decrement('stock_quantity', $stockQty);
+                    $product->decrement('reserved_stock', $stockQty);
+
+                    StockMovement::create([
+                        'company_id' => $order->company_id,
+                        'product_id' => $product->id,
+                        'store_id' => $order->store_id,
+                        'user_id' => auth()->id(),
+                        'type' => 'customer_order_delivery',
+                        'quantity' => -$stockQty,
+                        'stock_before' => $stockBefore,
+                        'stock_after' => $stockBefore - $stockQty,
+                        'unit_cost' => $product->purchase_price,
+                        'reference_type' => 'customer_order',
+                        'reference_id' => $order->id,
+                        'notes' => "Livraison commande {$order->reference}",
+                    ]);
+                }
+
                 $item->update([
-                    'quantity_delivered' => $item->quantity,
+                    'quantity_delivered' => $deliveredQty,
                 ]);
             }
 
             $order->update(['status' => 'delivered']);
             DB::commit();
-            session()->flash('message', "Commande {$order->reference} livrée.");
+            session()->flash('message', "Commande {$order->reference} livrée. Stock déduit.");
         } catch (\Exception $e) {
             DB::rollBack();
             session()->flash('error', 'Erreur : '.$e->getMessage());
@@ -411,47 +493,136 @@ class Index extends Component
 
     public function markInvoiced($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::with('items.product')->findOrFail($id);
         if (! in_array($order->status, ['delivered', 'ready'])) {
             session()->flash('error', 'Action non autorisée.');
 
             return;
         }
 
-        $order->update(['status' => 'invoiced']);
-        session()->flash('message', "Commande {$order->reference} facturée.");
+        DB::beginTransaction();
+        try {
+            $invoice = Invoice::create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->customer_id,
+                'store_id' => $order->store_id,
+                'user_id' => auth()->id(),
+                'reference' => Invoice::generateReference(),
+                'type' => 'sale',
+                'status' => 'sent',
+                'subtotal' => $order->subtotal,
+                'tax_amount' => $order->tax_amount,
+                'discount' => $order->discount,
+                'total' => $order->total,
+                'paid_amount' => 0,
+                'amount_due' => $order->total,
+                'issue_date' => now(),
+                'notes' => "Facture issue de la commande {$order->reference}",
+            ]);
+
+            foreach ($order->items as $item) {
+                InvoiceItem::create([
+                    'invoice_id' => $invoice->id,
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product_name,
+                    'product_reference' => $item->product_reference,
+                    'unit' => $item->unit ?? 'piece',
+                    'quantity' => $item->quantity_delivered ?: $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'discount' => $item->discount,
+                    'tax_rate' => $item->tax_rate,
+                    'subtotal' => $item->subtotal,
+                ]);
+            }
+
+            if ($order->customer) {
+                $order->customer->increment('balance', $order->total);
+            }
+
+            $order->update(['status' => 'invoiced']);
+            DB::commit();
+            session()->flash('message', "Facture {$invoice->reference} créée depuis la commande {$order->reference}.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Erreur : '.$e->getMessage());
+        }
     }
 
     public function markPaid($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::with('customer')->findOrFail($id);
         if ($order->status !== 'invoiced') {
             session()->flash('error', 'Action non autorisée.');
 
             return;
         }
 
-        $order->update(['status' => 'paid']);
-        session()->flash('message', "Commande {$order->reference} payée.");
+        DB::beginTransaction();
+        try {
+            CustomerPayment::create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->customer_id,
+                'sale_id' => null,
+                'amount' => $order->total,
+                'payment_date' => now(),
+                'payment_method' => 'cash',
+                'reference' => $order->reference,
+                'notes' => "Paiement commande {$order->reference}",
+            ]);
+
+            if ($order->customer) {
+                $order->customer->decrement('balance', $order->total);
+            }
+
+            $order->update(['status' => 'paid']);
+            DB::commit();
+            session()->flash('message', "Commande {$order->reference} marquée comme payée.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Erreur : '.$e->getMessage());
+        }
     }
 
     public function cancel($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::with('items.product')->findOrFail($id);
         if (! in_array($order->status, ['draft', 'confirmed', 'preparing'])) {
             session()->flash('error', 'Cette commande ne peut plus être annulée.');
 
             return;
         }
 
-        $order->update(['status' => 'cancelled']);
-        session()->flash('message', "Commande {$order->reference} annulée.");
+        DB::beginTransaction();
+        try {
+            if (in_array($order->status, ['confirmed', 'preparing'])) {
+                foreach ($order->items as $item) {
+                    $product = $item->product;
+                    if ($product && $product->is_stockable) {
+                        $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item->quantity));
+                    }
+                }
+            }
+            $order->update(['status' => 'cancelled']);
+            DB::commit();
+            session()->flash('message', "Commande {$order->reference} annulée. Réservation libérée.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Erreur : '.$e->getMessage());
+        }
     }
 
     public function delete($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::with('items.product')->findOrFail($id);
         $ref = $order->reference;
+        if (in_array($order->status, ['confirmed', 'preparing'])) {
+            foreach ($order->items as $item) {
+                $product = $item->product;
+                if ($product && $product->is_stockable) {
+                    $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item->quantity));
+                }
+            }
+        }
         $order->delete();
         session()->flash('message', "Commande {$ref} supprimée.");
     }

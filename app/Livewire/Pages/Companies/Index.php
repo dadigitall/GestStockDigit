@@ -34,6 +34,11 @@ class Index extends Component
 
     public $admin_password;
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('manage companies'), 403);
+    }
+
     protected function rules()
     {
         return [

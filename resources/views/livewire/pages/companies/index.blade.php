@@ -101,7 +101,7 @@
                             <div><span class="text-slate-500">N° fiscal</span><p class="font-medium text-slate-900 dark:text-white">{{ $company->tax_number ?? '—' }}</p></div>
                         </div>
                         <div class="mt-3 flex gap-2">
-                            <a href="{{ route('settings') }}?company={{ $company->id }}" wire:navigate class="text-xs font-medium text-indigo-600 hover:underline">Paramètres</a>
+                            <a href="{{ route('settings.index') }}?company={{ $company->id }}" wire:navigate class="text-xs font-medium text-indigo-600 hover:underline">Paramètres</a>
                         </div>
                     </div>
                 @endif

@@ -24,6 +24,11 @@ class Index extends Component
     #[Sessionable(key: 'import_entity')]
     public string $sessionEntity = '';
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view imports'), 403);
+    }
+
     public function boot(ImportService $importService)
     {
         $this->entityOptions = $importService->supportedEntities;
@@ -102,6 +107,6 @@ class Index extends Component
     public function render()
     {
         return view('livewire.pages.imports.index')
-            ->layout('components.layouts.app');
+            ->layout('layouts.app', ['header' => 'Import de données']);
     }
 }

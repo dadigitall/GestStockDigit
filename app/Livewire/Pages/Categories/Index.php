@@ -29,6 +29,11 @@ class Index extends Component
 
     public $showForm = false;
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view categories'), 403);
+    }
+
     public function render()
     {
         $companyId = auth()->user()->company_id;

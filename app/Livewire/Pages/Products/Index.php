@@ -18,6 +18,11 @@ class Index extends Component
 
     protected $queryString = ['search', 'sortField', 'sortDirection'];
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view products'), 403);
+    }
+
     public function sortBy($field)
     {
         if ($this->sortField === $field) {

@@ -89,6 +89,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view invoices'), 403);
         $companyId = auth()->user()->company_id;
         $this->customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
         $this->issueDate = now()->format('Y-m-d');
@@ -409,8 +410,15 @@ class Index extends Component
 
     public function delete($id)
     {
-        Invoice::where('id', $id)->where('company_id', auth()->user()->company_id)
-            ->delete();
+        $invoice = Invoice::where('id', $id)->where('company_id', auth()->user()->company_id)->firstOrFail();
+
+        if (! in_array($invoice->status, ['draft', 'cancelled'])) {
+            session()->flash('error', 'Seules les factures en brouillon ou annulées peuvent être supprimées.');
+
+            return;
+        }
+
+        $invoice->delete();
         session()->flash('message', 'Facture supprimée.');
     }
 

@@ -44,6 +44,11 @@ class Index extends Component
 
     public $notes;
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view stores'), 403);
+    }
+
     // Location management
     public $managingStore = null;
 

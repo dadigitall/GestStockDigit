@@ -11,20 +11,20 @@ class UnitSeeder extends Seeder
     public function run(): void
     {
         $units = [
-            ['name' => 'Pièce', 'slug' => 'piece', 'base_unit' => true],
-            ['name' => 'Carton', 'slug' => 'carton', 'base_unit' => false],
-            ['name' => 'Paquet', 'slug' => 'paquet', 'base_unit' => false],
-            ['name' => 'Boîte', 'slug' => 'boite', 'base_unit' => false],
-            ['name' => 'Kilogramme', 'slug' => 'kg', 'base_unit' => true],
-            ['name' => 'Gramme', 'slug' => 'g', 'base_unit' => false],
-            ['name' => 'Litre', 'slug' => 'litre', 'base_unit' => true],
-            ['name' => 'Mètre', 'slug' => 'm', 'base_unit' => true],
-            ['name' => 'Sac', 'slug' => 'sac', 'base_unit' => false],
-            ['name' => 'Palette', 'slug' => 'palette', 'base_unit' => false],
-            ['name' => 'Caisse', 'slug' => 'caisse', 'base_unit' => false],
-            ['name' => 'Bouteille', 'slug' => 'bouteille', 'base_unit' => false],
-            ['name' => 'Rouleau', 'slug' => 'rouleau', 'base_unit' => false],
-            ['name' => 'Unité', 'slug' => 'unite', 'base_unit' => false],
+            ['name' => 'Pièce', 'slug' => 'piece', 'base_unit' => true, 'type' => 'standard'],
+            ['name' => 'Carton', 'slug' => 'carton', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Paquet', 'slug' => 'paquet', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Boîte', 'slug' => 'boite', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Kilogramme', 'slug' => 'kg', 'base_unit' => true, 'type' => 'weight'],
+            ['name' => 'Gramme', 'slug' => 'g', 'base_unit' => false, 'type' => 'weight'],
+            ['name' => 'Litre', 'slug' => 'litre', 'base_unit' => true, 'type' => 'volume'],
+            ['name' => 'Mètre', 'slug' => 'm', 'base_unit' => true, 'type' => 'length'],
+            ['name' => 'Sac', 'slug' => 'sac', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Palette', 'slug' => 'palette', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Caisse', 'slug' => 'caisse', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Bouteille', 'slug' => 'bouteille', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Rouleau', 'slug' => 'rouleau', 'base_unit' => false, 'type' => 'standard'],
+            ['name' => 'Unité', 'slug' => 'unite', 'base_unit' => false, 'type' => 'standard'],
         ];
 
         $companyId = Company::value('id');
@@ -33,7 +33,7 @@ class UnitSeeder extends Seeder
             foreach ($units as $unit) {
                 Unit::firstOrCreate(
                     ['company_id' => $companyId, 'slug' => $unit['slug']],
-                    array_merge($unit, ['company_id' => $companyId, 'type' => 'standard'])
+                    array_merge($unit, ['company_id' => $companyId])
                 );
             }
         }

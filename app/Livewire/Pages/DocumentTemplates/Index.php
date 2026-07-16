@@ -44,7 +44,10 @@ class Index extends Component
         ];
     }
 
-    public function mount() {}
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view document templates'), 403);
+    }
 
     public function resetForm()
     {

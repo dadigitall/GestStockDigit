@@ -74,6 +74,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call(UnitSeeder::class);
         $this->call(CustomerCategorySeeder::class);
+        $this->call(SensitivePermissionsSeeder::class);
         $this->call(DemoSeeder::class);
     }
 }

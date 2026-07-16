@@ -53,6 +53,11 @@ class Index extends Component
 
     public array $productResults = [];
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view stock losses'), 403);
+    }
+
     public function render()
     {
         $companyId = auth()->user()->company_id;
@@ -89,7 +94,7 @@ class Index extends Component
         }
 
         return view('livewire.pages.stock-losses.index', compact('losses', 'detail'))
-            ->layout('components.layouts.app', ['title' => 'Pertes et casses']);
+            ->layout('layouts.app', ['header' => 'Pertes et casses']);
     }
 
     public function openCreateForm()

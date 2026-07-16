@@ -10,6 +10,7 @@ use App\Models\PaymentSchedule;
 use App\Models\Sale;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -87,7 +88,12 @@ class Index extends Component
 
     public function mount()
     {
-        $this->categories = CustomerCategory::where('company_id', auth()->user()->company_id)->get();
+        abort_unless(auth()->user()->can('view customers'), 403);
+        $this->categories = CustomerCategory::query()
+            ->where('company_id', $this->companyId())
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->toArray();
     }
 
     public function render()
@@ -134,6 +140,8 @@ class Index extends Component
 
     public function edit(Customer $customer)
     {
+        $this->authorizeCustomer($customer);
+
         $this->editingCustomer = $customer;
         $this->name = $customer->name;
         $this->type = $customer->type;
@@ -150,10 +158,16 @@ class Index extends Component
 
     public function save()
     {
+        $companyId = $this->companyId();
+        $this->customer_category_id = $this->customer_category_id ?: null;
+
         $this->validate([
             'name' => 'required|string|max:255',
             'type' => 'nullable|string|in:particular,professional,reseller,wholesaler',
-            'customer_category_id' => 'nullable|exists:customer_categories,id',
+            'customer_category_id' => [
+                'nullable',
+                Rule::exists('customer_categories', 'id')->where('company_id', $companyId),
+            ],
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string',
@@ -164,7 +178,7 @@ class Index extends Component
         ]);
 
         $data = [
-            'company_id' => auth()->user()->company_id,
+            'company_id' => $companyId,
             'name' => $this->name,
             'type' => $this->type,
             'customer_category_id' => $this->customer_category_id ?: null,
@@ -178,6 +192,7 @@ class Index extends Component
         ];
 
         if ($this->editingCustomer) {
+            $this->authorizeCustomer($this->editingCustomer);
             $this->editingCustomer->update($data);
             session()->flash('message', 'Client mis à jour.');
         } else {
@@ -190,12 +205,16 @@ class Index extends Component
 
     public function toggleActive(Customer $customer)
     {
+        $this->authorizeCustomer($customer);
+
         $customer->update(['is_active' => ! $customer->is_active]);
     }
 
     // --- Detail view ---
     public function showDetail(Customer $customer)
     {
+        $this->authorizeCustomer($customer);
+
         $this->detailCustomer = $customer->load(['category', 'sales' => fn ($q) => $q->latest()->limit(20), 'payments' => fn ($q) => $q->latest()->limit(20), 'paymentSchedules' => fn ($q) => $q->latest()]);
     }
 
@@ -207,19 +226,29 @@ class Index extends Component
     // --- Payment (partial) ---
     public function openPaymentForm(Customer $customer, $saleId = null, $scheduleId = null)
     {
+        $this->authorizeCustomer($customer);
+
+        $companyId = $this->companyId();
+        $schedule = $scheduleId
+            ? PaymentSchedule::where('company_id', $companyId)
+                ->where('customer_id', $customer->id)
+                ->find($scheduleId)
+            : null;
+
         $this->paymentCustomerId = $customer->id;
         $this->payment_sale_id = $saleId;
-        $this->payment_schedule_id = $scheduleId;
-        $this->payment_amount = $scheduleId
-            ? PaymentSchedule::find($scheduleId)?->remaining()
+        $this->payment_schedule_id = $schedule?->id;
+        $this->payment_amount = $schedule
+            ? $schedule->remaining()
             : $customer->balance;
         $this->payment_date = now()->format('Y-m-d');
         $this->payment_method = 'cash';
         $this->payment_reference = '';
         $this->payment_notes = '';
         $this->customerSales = Sale::where('customer_id', $customer->id)
+            ->where('company_id', $companyId)
             ->where('payment_method', 'credit')
-            ->where('balance', '>', 0)
+            ->whereColumn('paid_amount', '<', 'total')
             ->latest()
             ->get()
             ->toArray();
@@ -237,8 +266,27 @@ class Index extends Component
 
     public function savePayment()
     {
+        $companyId = $this->companyId();
+        $this->payment_sale_id = $this->payment_sale_id ?: null;
+        $this->payment_schedule_id = $this->payment_schedule_id ?: null;
+
         $this->validate([
-            'paymentCustomerId' => 'required|exists:customers,id',
+            'paymentCustomerId' => [
+                'required',
+                Rule::exists('customers', 'id')->where('company_id', $companyId),
+            ],
+            'payment_sale_id' => [
+                'nullable',
+                Rule::exists('sales', 'id')
+                    ->where('company_id', $companyId)
+                    ->where('customer_id', $this->paymentCustomerId),
+            ],
+            'payment_schedule_id' => [
+                'nullable',
+                Rule::exists('payment_schedules', 'id')
+                    ->where('company_id', $companyId)
+                    ->where('customer_id', $this->paymentCustomerId),
+            ],
             'payment_amount' => 'required|numeric|min:0.01',
             'payment_date' => 'required|date',
             'payment_method' => 'required|string',
@@ -246,10 +294,10 @@ class Index extends Component
 
         DB::beginTransaction();
         try {
-            $customer = Customer::findOrFail($this->paymentCustomerId);
+            $customer = Customer::where('company_id', $companyId)->findOrFail($this->paymentCustomerId);
 
             $payment = CustomerPayment::create([
-                'company_id' => auth()->user()->company_id,
+                'company_id' => $companyId,
                 'customer_id' => $customer->id,
                 'sale_id' => $this->payment_sale_id ?: null,
                 'payment_schedule_id' => $this->payment_schedule_id ?: null,
@@ -263,7 +311,9 @@ class Index extends Component
             $customer->decrement('balance', $this->payment_amount);
 
             if ($this->payment_schedule_id) {
-                $schedule = PaymentSchedule::find($this->payment_schedule_id);
+                $schedule = PaymentSchedule::where('company_id', $companyId)
+                    ->where('customer_id', $customer->id)
+                    ->findOrFail($this->payment_schedule_id);
                 $newPaid = $schedule->paid_amount + $this->payment_amount;
                 $schedule->update([
                     'paid_amount' => $newPaid,
@@ -272,13 +322,13 @@ class Index extends Component
             }
 
             if ($this->payment_sale_id) {
-                $sale = Sale::find($this->payment_sale_id);
-                if ($sale) {
-                    $newPaid = ($sale->paid_amount ?? 0) + $this->payment_amount;
-                    $sale->update([
-                        'paid_amount' => $newPaid,
-                    ]);
-                }
+                $sale = Sale::where('company_id', $companyId)
+                    ->where('customer_id', $customer->id)
+                    ->findOrFail($this->payment_sale_id);
+                $newPaid = ($sale->paid_amount ?? 0) + $this->payment_amount;
+                $sale->update([
+                    'paid_amount' => $newPaid,
+                ]);
             }
 
             DB::commit();
@@ -316,10 +366,16 @@ class Index extends Component
     // --- Schedule ---
     public function openScheduleForm(Customer $customer, $saleId = null)
     {
+        $this->authorizeCustomer($customer);
+
         $this->scheduleCustomerId = $customer->id;
         $this->schedule_sale_id = $saleId;
         $this->schedule_due_date = now()->addDays(30)->format('Y-m-d');
-        $sale = $saleId ? Sale::find($saleId) : null;
+        $sale = $saleId
+            ? Sale::where('company_id', $this->companyId())
+                ->where('customer_id', $customer->id)
+                ->find($saleId)
+            : null;
         $this->schedule_amount = $sale ? max(0, $sale->total - $sale->paid_amount) : $customer->balance;
         $this->schedule_notes = '';
         $this->showScheduleForm = true;
@@ -334,17 +390,27 @@ class Index extends Component
 
     public function saveSchedule()
     {
+        $companyId = $this->companyId();
+
         $this->validate([
-            'scheduleCustomerId' => 'required|exists:customers,id',
-            'schedule_sale_id' => 'required|exists:sales,id',
+            'scheduleCustomerId' => [
+                'required',
+                Rule::exists('customers', 'id')->where('company_id', $companyId),
+            ],
+            'schedule_sale_id' => [
+                'required',
+                Rule::exists('sales', 'id')
+                    ->where('company_id', $companyId)
+                    ->where('customer_id', $this->scheduleCustomerId),
+            ],
             'schedule_due_date' => 'required|date|after:today',
             'schedule_amount' => 'required|numeric|min:0.01',
         ]);
 
-        $customer = Customer::findOrFail($this->scheduleCustomerId);
+        $customer = Customer::where('company_id', $companyId)->findOrFail($this->scheduleCustomerId);
 
         PaymentSchedule::create([
-            'company_id' => auth()->user()->company_id,
+            'company_id' => $companyId,
             'customer_id' => $customer->id,
             'sale_id' => $this->schedule_sale_id,
             'due_date' => $this->schedule_due_date,
@@ -363,6 +429,8 @@ class Index extends Component
     // --- Overdue customers (relances) ---
     public function sendReminder(Customer $customer)
     {
+        $this->authorizeCustomer($customer);
+
         session()->flash('message', 'Relance envoyée à '.$customer->name.' (simulation).');
     }
 
@@ -386,5 +454,15 @@ class Index extends Component
     public function cancel()
     {
         $this->resetForm();
+    }
+
+    private function companyId(): int
+    {
+        return (int) auth()->user()->company_id;
+    }
+
+    private function authorizeCustomer(Customer $customer): void
+    {
+        abort_unless((int) $customer->company_id === $this->companyId(), 404);
     }
 }

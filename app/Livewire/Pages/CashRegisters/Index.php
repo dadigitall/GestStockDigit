@@ -6,7 +6,9 @@ use App\Models\CashMovement;
 use App\Models\CashRegister;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -95,6 +97,8 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view cash register'), 403);
+
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)
             ->where('is_active', true)
@@ -126,16 +130,22 @@ class Index extends Component
         $detail = null;
         $movements = null;
         if ($this->detailId) {
-            $detail = CashRegister::with(['store', 'user', 'openedBy', 'closedBy', 'validatedBy', 'cashiers'])->find($this->detailId);
-            $movements = CashMovement::where('cash_register_id', $this->detailId)
-                ->with('user')
-                ->orderBy('movement_date', 'desc')
-                ->orderBy('created_at', 'desc')
-                ->paginate(20, pageName: 'movements-page');
+            $detail = CashRegister::where('company_id', $companyId)
+                ->with(['store', 'user', 'openedBy', 'closedBy', 'validatedBy', 'cashiers'])
+                ->find($this->detailId);
+
+            if ($detail) {
+                $movements = CashMovement::where('company_id', $companyId)
+                    ->where('cash_register_id', $detail->id)
+                    ->with('user')
+                    ->orderBy('movement_date', 'desc')
+                    ->orderBy('created_at', 'desc')
+                    ->paginate(20, pageName: 'movements-page');
+            }
         }
 
         return view('livewire.pages.cash-registers.index', compact('registers', 'detail', 'movements'))
-            ->layout('components.layouts.app', ['title' => 'Caisses']);
+            ->layout('layouts.app', ['header' => 'Caisses']);
     }
 
     public function openCreateForm()
@@ -147,7 +157,7 @@ class Index extends Component
 
     public function edit(int $id)
     {
-        $register = CashRegister::with('cashiers')->findOrFail($id);
+        $register = $this->registerForCompany($id, ['cashiers']);
         $this->editId = $id;
         $this->name = $register->name;
         $this->code = $register->code;
@@ -158,13 +168,15 @@ class Index extends Component
 
     public function save()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
-            'storeId' => 'required|exists:stores,id',
+            'storeId' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)],
+            'selectedCashiers' => 'array',
+            'selectedCashiers.*' => [Rule::exists('users', 'id')->where('company_id', $companyId)],
         ]);
-
-        $companyId = auth()->user()->company_id;
 
         DB::transaction(function () use ($companyId) {
             if ($this->editId) {
@@ -192,6 +204,8 @@ class Index extends Component
 
     public function confirmOpen(int $id)
     {
+        $this->registerForCompany($id);
+
         $this->openRegisterId = $id;
         $this->initialBalance = 0;
         $this->showOpenModal = true;
@@ -199,11 +213,43 @@ class Index extends Component
 
     public function openRegister()
     {
+        if (! auth()->user()->can('manage cash register')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour ouvrir une caisse.');
+
+            return;
+        }
+
         $this->validate([
             'initialBalance' => 'required|numeric|min:0',
         ]);
 
-        $register = CashRegister::findOrFail($this->openRegisterId);
+        $register = $this->registerForCompany($this->openRegisterId);
+
+        $requireClosure = app(SettingsService::class)->isEnabled('require_daily_closure');
+        if ($requireClosure) {
+            $lastClosed = CashRegister::where('store_id', $register->store_id)
+                ->where('company_id', $register->company_id)
+                ->where('status', 'closed')
+                ->latest('closed_at')
+                ->first();
+            if ($lastClosed && $lastClosed->closed_at && $lastClosed->closed_at->isToday()) {
+                session()->flash('error', 'Une caisse a déjà été fermée aujourd\'hui pour ce magasin. Clôture quotidienne requise.');
+
+                return;
+            }
+        }
+
+        $openExists = CashRegister::where('store_id', $register->store_id)
+            ->where('company_id', $register->company_id)
+            ->where('status', 'open')
+            ->where('id', '!=', $register->id)
+            ->exists();
+        if ($openExists) {
+            session()->flash('error', 'Une caisse est déjà ouverte pour ce magasin.');
+
+            return;
+        }
+
         $register->open($this->initialBalance, auth()->id());
 
         $this->showOpenModal = false;
@@ -213,6 +259,8 @@ class Index extends Component
 
     public function confirmMovement(int $id, string $direction)
     {
+        $this->registerForCompany($id);
+
         $this->movementRegisterId = $id;
         $this->movementDirection = $direction;
         $this->movementType = $direction === 'in' ? 'cash_sale' : 'internal_expense';
@@ -247,7 +295,7 @@ class Index extends Component
             'movementPaymentMethod' => 'required|string',
         ]);
 
-        $register = CashRegister::findOrFail($this->movementRegisterId);
+        $register = $this->registerForCompany($this->movementRegisterId);
 
         $register->addMovement([
             'user_id' => auth()->id(),
@@ -266,7 +314,7 @@ class Index extends Component
 
     public function confirmClose(int $id)
     {
-        $register = CashRegister::findOrFail($id);
+        $register = $this->registerForCompany($id);
         $this->closeRegisterId = $id;
         $this->countedAmount = (float) $register->expected_balance;
         $this->closingNote = '';
@@ -276,6 +324,12 @@ class Index extends Component
 
     public function closeRegister()
     {
+        if (! auth()->user()->can('close cash register')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour fermer une caisse.');
+
+            return;
+        }
+
         $this->validate([
             'countedAmount' => 'required|numeric|min:0',
             'closingNote' => 'nullable|string|max:1000',
@@ -284,7 +338,7 @@ class Index extends Component
             'cashierSignature.required' => 'La signature du caissier est requise.',
         ]);
 
-        $register = CashRegister::findOrFail($this->closeRegisterId);
+        $register = $this->registerForCompany($this->closeRegisterId);
         $register->close($this->countedAmount, $this->closingNote, $this->cashierSignature, auth()->id());
 
         $this->showCloseModal = false;
@@ -294,7 +348,7 @@ class Index extends Component
     // Validation responsable (8.50)
     public function confirmValidate(int $id)
     {
-        $register = CashRegister::findOrFail($id);
+        $this->registerForCompany($id);
         $this->validateRegisterId = $id;
         $this->validatorSignature = '';
         $this->showValidateModal = true;
@@ -308,7 +362,13 @@ class Index extends Component
             'validatorSignature.required' => 'La signature du validateur est requise.',
         ]);
 
-        $register = CashRegister::findOrFail($this->validateRegisterId);
+        if (! auth()->user()->can('close cash register')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour valider une clôture de caisse.');
+
+            return;
+        }
+
+        $register = $this->registerForCompany($this->validateRegisterId);
         $register->validateClosing($this->validatorSignature, auth()->id());
 
         $this->showValidateModal = false;
@@ -317,6 +377,8 @@ class Index extends Component
 
     public function viewDetail(int $id)
     {
+        $this->registerForCompany($id);
+
         $this->detailId = $id;
         $this->showDetail = true;
     }
@@ -330,6 +392,8 @@ class Index extends Component
     // Rapport de caisse
     public function showRapport(int $id)
     {
+        $this->registerForCompany($id);
+
         $this->rapportId = $id;
         $this->rapportPeriod = 'shift';
         $this->rapportDateFrom = null;
@@ -349,7 +413,9 @@ class Index extends Component
             return null;
         }
 
-        $register = CashRegister::with('movements')->find($this->rapportId);
+        $register = CashRegister::where('company_id', auth()->user()->company_id)
+            ->with('movements')
+            ->find($this->rapportId);
         if (! $register) {
             return null;
         }
@@ -418,5 +484,12 @@ class Index extends Component
         return CashRegister::where('company_id', auth()->user()->company_id)
             ->where('status', 'open')
             ->count();
+    }
+
+    private function registerForCompany(?int $id, array $with = []): CashRegister
+    {
+        return CashRegister::where('company_id', auth()->user()->company_id)
+            ->with($with)
+            ->findOrFail($id);
     }
 }

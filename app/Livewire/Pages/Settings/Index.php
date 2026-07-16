@@ -100,6 +100,8 @@ class Index extends Component
 
     public function mount(SettingsService $settingsService)
     {
+        abort_unless(auth()->user()->can('manage settings'), 403);
+
         $this->company = Company::current();
 
         $this->fill([

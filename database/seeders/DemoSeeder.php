@@ -276,6 +276,10 @@ class DemoSeeder extends Seeder
             ['from' => 'g', 'to' => 'kg', 'factor' => 0.001],
             ['from' => 'carton', 'to' => 'piece', 'factor' => 12],
             ['from' => 'piece', 'to' => 'carton', 'factor' => 1 / 12],
+            ['from' => 'carton', 'to' => 'bouteille', 'factor' => 12],
+            ['from' => 'bouteille', 'to' => 'carton', 'factor' => 1 / 12],
+            ['from' => 'rouleau', 'to' => 'm', 'factor' => 50],
+            ['from' => 'm', 'to' => 'rouleau', 'factor' => 0.02],
         ];
 
         foreach ($conversions as $c) {
@@ -348,7 +352,7 @@ class DemoSeeder extends Seeder
                 'barcode' => '200' . str_pad((string) random_int(100000, 999999), 10, '0', STR_PAD_LEFT),
                 'supplier_id' => $supId,
                 'unit_sale' => $unitSale,
-                'unit_purchase' => 'carton',
+                'unit_purchase' => in_array($unitSale, ['m', 'bouteille', 'kg']) ? $unitSale : 'carton',
                 'purchase_price' => $p['purchase'],
                 'sale_price' => $p['sale'],
                 'wholesale_price' => $p['wholesale'],
@@ -416,14 +420,15 @@ class DemoSeeder extends Seeder
             $pid = $this->productIds[$a['ref']] ?? null;
             if (!$pid) continue;
 
+            $product = Product::find($pid);
             foreach ($a['stores'] as $sid) {
                 DB::table('product_store')->insert([
                     'product_id' => $pid,
                     'store_id' => $sid,
                     'stock_quantity' => $a['qty'],
-                    'reserved_stock' => rand(1, 3),
-                    'min_stock' => rand(3, 10),
-                    'max_stock' => rand(50, 200),
+                    'reserved_stock' => min(rand(1, 3), (int) ($a['qty'] * 0.2)),
+                    'min_stock' => $product ? (int) ($product->min_stock / 2) : 5,
+                    'max_stock' => $product ? (int) ($product->max_stock / 2) : 100,
                     'is_sellable' => true,
                     'is_active' => true,
                     'created_at' => $now,
@@ -435,13 +440,14 @@ class DemoSeeder extends Seeder
         // Entrepôt stock (in bulk)
         foreach ($warehouseProducts as $ref) {
             $pid = $this->productIds[$ref];
+            $product = Product::find($pid);
             DB::table('product_store')->insert([
                 'product_id' => $pid,
                 'store_id' => $ews,
-                'stock_quantity' => rand(24, 96),
+                'stock_quantity' => $product ? (int) ($product->stock_quantity * 2.5) : rand(24, 96),
                 'reserved_stock' => 0,
-                'min_stock' => 12,
-                'max_stock' => 500,
+                'min_stock' => $product ? $product->min_stock : 12,
+                'max_stock' => $product ? $product->max_stock : 500,
                 'is_sellable' => false,
                 'is_active' => true,
                 'created_at' => $now,

@@ -21,9 +21,9 @@ class Dashboard extends Component
 
     public array $topProducts = [];
 
-    public array $flopProducts = [];
-
     public array $topCustomers = [];
+
+    public array $topSuppliers = [];
 
     public array $salesByStore = [];
 
@@ -45,9 +45,16 @@ class Dashboard extends Component
         $today = now()->startOfDay();
         $monthStart = now()->startOfMonth();
 
+        $weekStart = now()->startOfWeek();
+
         $caToday = Sale::where('company_id', $companyId)
             ->where('status', 'completed')
             ->where('sold_at', '>=', $today)
+            ->sum('total');
+
+        $caWeek = Sale::where('company_id', $companyId)
+            ->where('status', 'completed')
+            ->where('sold_at', '>=', $weekStart)
             ->sum('total');
 
         $caMonth = Sale::where('company_id', $companyId)
@@ -120,8 +127,21 @@ class Dashboard extends Component
 
         $marginRate = $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 1) : 0;
 
+        $stockoutRate = $totalProducts > 0 ? round(($outOfStockCount / $totalProducts) * 100, 1) : 0;
+
+        $stockRotation = 0;
+        $avgStock = Product::where('company_id', $companyId)
+            ->where('is_stockable', true)
+            ->avg('stock_quantity');
+        if ($avgStock && $avgStock > 0) {
+            $monthlySalesQty = SaleItem::whereHas('sale', fn($q) => $q->where('company_id', $companyId)->where('status', 'completed')->where('sold_at', '>=', $monthStart))
+                ->sum('quantity');
+            $stockRotation = $avgStock > 0 ? round($monthlySalesQty / $avgStock, 1) : 0;
+        }
+
         $this->stats = [
             'ca_today' => $caToday,
+            'ca_week' => $caWeek,
             'ca_month' => $caMonth,
             'total_sales' => $totalSales,
             'avg_basket' => $avgBasket,
@@ -136,6 +156,8 @@ class Dashboard extends Component
             'return_rate' => $returnRate,
             'out_of_stock_count' => $outOfStockCount,
             'low_stock_count' => $lowStockCount,
+            'stockout_rate' => $stockoutRate,
+            'stock_rotation' => $stockRotation,
         ];
 
         $this->topProducts = SaleItem::whereHas('sale', function ($q) use ($companyId) {
@@ -148,24 +170,24 @@ class Dashboard extends Component
             ->get()
             ->toArray();
 
-        $this->flopProducts = SaleItem::whereHas('sale', function ($q) use ($companyId) {
-            $q->where('company_id', $companyId)->where('status', 'completed');
-        })
-            ->select('product_name', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(subtotal) as total_revenue'))
-            ->groupBy('product_name')
-            ->orderBy('total_revenue')
-            ->take(5)
-            ->get()
-            ->toArray();
-
         $this->topCustomers = Sale::where('company_id', $companyId)
             ->where('status', 'completed')
             ->whereNotNull('customer_id')
             ->select('customer_id', DB::raw('COUNT(*) as total_orders'), DB::raw('SUM(total) as total_spent'))
             ->groupBy('customer_id')
             ->orderByDesc('total_spent')
-            ->take(5)
+            ->take(10)
             ->with('customer:id,name')
+            ->get()
+            ->toArray();
+
+        $this->topSuppliers = PurchaseOrder::where('company_id', $companyId)
+            ->whereIn('status', ['received', 'partially_received'])
+            ->select('supplier_id', DB::raw('COUNT(*) as total_orders'), DB::raw('SUM(total) as total_spent'))
+            ->groupBy('supplier_id')
+            ->orderByDesc('total_spent')
+            ->take(10)
+            ->with('supplier:id,name')
             ->get()
             ->toArray();
 

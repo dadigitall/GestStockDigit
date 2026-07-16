@@ -64,6 +64,11 @@ class Index extends Component
 
     public string $search = '';
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view promotions'), 403);
+    }
+
     public function render()
     {
         $companyId = auth()->user()->company_id;
@@ -97,7 +102,7 @@ class Index extends Component
         }
 
         return view('livewire.pages.promotions.index', compact('promotions', 'categories', 'customers', 'stores'))
-            ->layout('components.layouts.app', ['title' => 'Promotions']);
+            ->layout('layouts.app', ['header' => 'Promotions']);
     }
 
     public function selectProduct(int $id)

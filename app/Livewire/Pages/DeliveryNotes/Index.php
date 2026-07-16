@@ -48,6 +48,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view delivery notes'), 403);
         $companyId = auth()->user()->company_id;
         $this->customers = Customer::where('company_id', $companyId)
             ->where('is_active', true)

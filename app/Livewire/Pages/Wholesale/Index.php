@@ -3,11 +3,14 @@
 namespace App\Livewire\Pages\Wholesale;
 
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\GiftCard;
+use App\Models\Lot;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -61,6 +64,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('create sales'), 403);
         $this->customers = Customer::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)
             ->whereIn('type', ['professional', 'reseller', 'wholesaler'])
@@ -130,9 +134,27 @@ class Index extends Component
             ->findOrFail($productId);
 
         if ($product->is_stockable) {
+            $available = $product->stock_quantity - $product->reserved_stock;
             $needed = $product->convertToPurchaseQuantity(1);
-            if ($needed > $product->stock_quantity) {
-                session()->flash('error', "Stock insuffisant pour {$product->name}");
+            if ($needed > $available) {
+                $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                if (! $negativeStock) {
+                    session()->flash('error', "Stock insuffisant pour {$product->name}");
+
+                    return;
+                }
+            }
+        }
+
+        if ($product->track_expiry) {
+            $validLots = Lot::where('product_id', $product->id)
+                ->where('remaining_quantity', '>', 0)
+                ->where(function ($q) {
+                    $q->whereNull('expiry_date')->orWhere('expiry_date', '>', now());
+                })
+                ->count();
+            if ($validLots === 0) {
+                session()->flash('error', "Tous les lots de {$product->name} sont expirés.");
 
                 return;
             }
@@ -145,10 +167,14 @@ class Index extends Component
                 if ($item['id'] == $productId) {
                     $newQty = $item['qty'] + 1;
                     $requestedQty = $product->convertToPurchaseQuantity($newQty);
-                    if ($product->is_stockable && $requestedQty > $product->stock_quantity) {
-                        session()->flash('error', "Stock insuffisant pour {$product->name}");
+                    $available = $product->stock_quantity - $product->reserved_stock;
+                    if ($product->is_stockable && $requestedQty > $available) {
+                        $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                        if (! $negativeStock) {
+                            session()->flash('error', "Stock insuffisant pour {$product->name}");
 
-                        return $item;
+                            return $item;
+                        }
                     }
                     $customer = $this->customerId ? Customer::find($this->customerId) : null;
                     $item['price'] = $product->getPriceForCustomer($customer, $newQty, auth()->user()->store_id);
@@ -172,6 +198,10 @@ class Index extends Component
                 'stock' => $product->stock_quantity,
                 'tax_rate' => $product->tax_rate,
             ];
+
+            if ($product->is_stockable) {
+                $product->increment('reserved_stock', $product->convertToPurchaseQuantity(1));
+            }
         }
 
         $this->calculateTotals();
@@ -179,21 +209,35 @@ class Index extends Component
 
     public function updateQty($index, $qty)
     {
+        $item = $this->cart[$index] ?? null;
+        if (! $item) {
+            return;
+        }
+
+        $product = Product::find($item['id']);
+        $oldQty = $item['qty'];
         $qty = max(0, (int) $qty);
 
         if ($qty <= 0) {
+            if ($product && $product->is_stockable) {
+                $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($oldQty));
+            }
             unset($this->cart[$index]);
             $this->cart = array_values($this->cart);
         } else {
-            $item = &$this->cart[$index];
-            $product = Product::find($item['id']);
             if ($product && $product->is_stockable) {
                 $requestedQty = $product->convertToPurchaseQuantity($qty);
-                if ($requestedQty > $product->stock_quantity) {
-                    session()->flash('error', "Stock insuffisant pour {$item['name']}");
+                $available = $product->stock_quantity - $product->reserved_stock + $product->convertToPurchaseQuantity($oldQty);
+                if ($requestedQty > $available) {
+                    $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                    if (! $negativeStock) {
+                        session()->flash('error', "Stock insuffisant pour {$item['name']}");
 
-                    return;
+                        return;
+                    }
                 }
+                $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($oldQty));
+                $product->increment('reserved_stock', $product->convertToPurchaseQuantity($qty));
             }
             $item['qty'] = $qty;
             $customer = $this->customerId ? Customer::find($this->customerId) : null;
@@ -206,6 +250,13 @@ class Index extends Component
 
     public function removeItem($index)
     {
+        $item = $this->cart[$index] ?? null;
+        if ($item) {
+            $product = Product::find($item['id']);
+            if ($product && $product->is_stockable) {
+                $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
+            }
+        }
         unset($this->cart[$index]);
         $this->cart = array_values($this->cart);
         $this->calculateTotals();
@@ -407,6 +458,36 @@ class Index extends Component
                 Customer::find($this->customerId)->decrement('balance', $secondaryPaid);
             }
 
+            if ($this->paymentMethod === 'credit' && $this->customerId) {
+                $customer = Customer::find($this->customerId);
+                if ($customer) {
+                    $customer->increment('balance', $this->total - $effectivePaid);
+                }
+            }
+
+            if ($this->customerId && $effectivePaid > 0) {
+                CustomerPayment::create([
+                    'company_id' => $companyId,
+                    'customer_id' => $this->customerId,
+                    'sale_id' => $sale->id,
+                    'amount' => $effectivePaid,
+                    'payment_date' => now(),
+                    'payment_method' => $this->paymentMethod === 'mixed'
+                        ? $this->paymentMethod.'+'.$this->secondaryPaymentMethod
+                        : $this->paymentMethod,
+                    'reference' => $sale->reference,
+                    'notes' => 'Paiement vente en gros',
+                ]);
+            }
+
+            foreach ($this->cart as $item) {
+                $product = Product::find($item['id']);
+                if ($product && $product->is_stockable) {
+                    $stockQty = $product->convertToPurchaseQuantity($item['qty']);
+                    $product->decrement('reserved_stock', $stockQty);
+                }
+            }
+
             DB::commit();
 
             $this->lastSale = $sale->load('items');
@@ -419,12 +500,24 @@ class Index extends Component
 
         } catch (\Exception $e) {
             DB::rollBack();
+            foreach ($this->cart as $item) {
+                $product = Product::find($item['id']);
+                if ($product && $product->is_stockable) {
+                    $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
+                }
+            }
             session()->flash('error', 'Erreur lors de la validation : '.$e->getMessage());
         }
     }
 
     public function newSale()
     {
+        foreach ($this->cart as $item) {
+            $product = Product::find($item['id']);
+            if ($product && $product->is_stockable) {
+                $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
+            }
+        }
         $this->saleCompleted = false;
         $this->lastSale = null;
         $this->reset(['search', 'cart', 'subtotal', 'taxAmount', 'discount', 'total', 'paidAmount', 'changeAmount', 'notes', 'customerId', 'barcode', 'expectedDeliveryDate', 'commercialTerms']);

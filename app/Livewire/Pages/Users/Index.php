@@ -41,6 +41,11 @@ class Index extends Component
 
     public $selectedRoles = [];
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('manage users'), 403);
+    }
+
     public function render()
     {
         $companyId = auth()->user()->company_id;
@@ -75,6 +80,8 @@ class Index extends Component
 
     public function edit(User $user)
     {
+        $user = $this->userForCompany($user->id);
+
         $this->editingUser = $user;
         $this->name = $user->name;
         $this->first_name = $user->first_name;
@@ -96,7 +103,7 @@ class Index extends Component
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingUser?->id)],
             'phone' => 'nullable|string|max:50',
-            'store_id' => 'nullable|exists:stores,id',
+            'store_id' => ['nullable', Rule::exists('stores', 'id')->where('company_id', $companyId)],
             'status' => 'required|in:active,inactive,suspended',
             'selectedRoles' => 'array',
         ];
@@ -129,6 +136,7 @@ class Index extends Component
         }
 
         if ($this->editingUser) {
+            $this->editingUser = $this->userForCompany($this->editingUser->id);
             $this->editingUser->update($data);
             $this->editingUser->syncRoles($this->selectedRoles);
         } else {
@@ -159,5 +167,10 @@ class Index extends Component
     public function cancel()
     {
         $this->resetForm();
+    }
+
+    private function userForCompany(int $id): User
+    {
+        return User::where('company_id', auth()->user()->company_id)->findOrFail($id);
     }
 }

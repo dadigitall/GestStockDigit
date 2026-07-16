@@ -17,6 +17,7 @@
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Remises</p>
             <p class="text-lg font-bold text-red-600 mt-1">{{ number_format($salesSummary['total_discount'] ?? 0, 0, ',', ' ') }} F</p>
         </div>
+        @can('view margins')
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Marge brute</p>
             <p class="text-lg font-bold text-green-600 mt-1">{{ number_format($salesSummary['gross_margin'] ?? 0, 0, ',', ' ') }} F</p>
@@ -25,6 +26,7 @@
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Taux marge</p>
             <p class="text-lg font-bold text-indigo-600 mt-1">{{ $salesSummary['margin_rate'] ?? 0 }}%</p>
         </div>
+        @endcan
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Fréquence achat</p>
             <p class="text-lg font-bold text-gray-900 dark:text-white mt-1">{{ $salesSummary['purchase_frequency'] ?? 0 }}</p>
@@ -190,6 +192,7 @@
         </div>
     </div>
 
+    @can('view margins')
     <!-- Marges par produit -->
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
         <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Marges par produit</h3>
@@ -223,4 +226,5 @@
             <p class="text-sm text-gray-500 text-center py-8">Aucune donnée</p>
         @endif
     </div>
+    @endcan
 </div>

@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+use function auth;
+
 class Index extends Component
 {
     public string $tab = 'sales';
@@ -228,6 +230,12 @@ class Index extends Component
 
     public function changeTab(string $tab): void
     {
+        if (in_array($tab, ['financial', 'analysis']) && ! auth()->user()->can('view financial reports')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour consulter les rapports financiers.');
+
+            return;
+        }
+
         $this->tab = $tab;
         $this->loadData();
     }
@@ -257,9 +265,19 @@ class Index extends Component
                 $this->loadPurchaseData($companyId, $from, $to);
                 break;
             case 'financial':
+                if (! auth()->user()->can('view financial reports')) {
+                    session()->flash('error', 'Accès refusé.');
+
+                    return;
+                }
                 $this->loadFinancialData($companyId, $from, $to);
                 break;
             case 'analysis':
+                if (! auth()->user()->can('view financial reports')) {
+                    session()->flash('error', 'Accès refusé.');
+
+                    return;
+                }
                 $this->loadAnalysisData($companyId, $from, $to);
                 break;
         }
@@ -350,7 +368,8 @@ class Index extends Component
             ->orderByDesc('created_at')->take(50)
             ->get()->toArray();
 
-        $this->marginByProduct = SaleItem::whereIn('sale_id', $saleIds)
+        $canViewMargins = auth()->user()->can('view margins');
+        $this->marginByProduct = $canViewMargins ? SaleItem::whereIn('sale_id', $saleIds)
             ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->select('sale_items.product_name',
                 DB::raw('SUM(sale_items.quantity * sale_items.unit_price) as revenue'),
@@ -359,7 +378,7 @@ class Index extends Component
             ->groupBy('sale_items.product_name')
             ->havingRaw('revenue > 0')
             ->orderByDesc('margin')->take(50)
-            ->get()->toArray();
+            ->get()->toArray() : [];
 
         $totalSales = Sale::where('company_id', $companyId)->whereIn('status', $completed)
             ->where('sold_at', '>=', $from)->where('sold_at', '<=', $to)->count();
@@ -614,9 +633,14 @@ class Index extends Component
         })->join('products', 'sale_items.product_id', '=', 'products.id')
             ->select(DB::raw('SUM(sale_items.quantity * products.purchase_price) as cost'))->value('cost');
 
-        $this->cashSummary['gross_profit'] = $totalRevenue - (float) ($totalCost ?? 0);
-        $this->cashSummary['gross_margin_pct'] = $totalRevenue > 0
-            ? round(($this->cashSummary['gross_profit'] / $totalRevenue) * 100, 1) : 0;
+        if (auth()->user()->can('view margins')) {
+            $this->cashSummary['gross_profit'] = $totalRevenue - (float) ($totalCost ?? 0);
+            $this->cashSummary['gross_margin_pct'] = $totalRevenue > 0
+                ? round(($this->cashSummary['gross_profit'] / $totalRevenue) * 100, 1) : 0;
+        } else {
+            $this->cashSummary['gross_profit'] = 0;
+            $this->cashSummary['gross_margin_pct'] = 0;
+        }
         $this->cashSummary['total_revenue'] = $totalRevenue;
     }
 

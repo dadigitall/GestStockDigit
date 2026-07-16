@@ -29,6 +29,10 @@
             <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($stats['ca_today'], 0, ',', ' ') }} F</p>
         </div>
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">CA Cette semaine</p>
+            <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($stats['ca_week'], 0, ',', ' ') }} F</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">CA Ce mois</p>
             <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($stats['ca_month'], 0, ',', ' ') }} F</p>
         </div>
@@ -55,7 +59,7 @@
     </div>
 
     <!-- Secondary KPI Row -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Factures impayées</p>
             <p class="text-lg font-bold text-red-600 dark:text-red-400 mt-1">{{ number_format($stats['unpaid_invoices'], 0, ',', ' ') }} F</p>
@@ -78,6 +82,15 @@
                 /
                 <span class="text-amber-600">{{ $stats['low_stock_count'] }}</span>
             </p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Taux de rupture</p>
+            <p class="text-lg font-bold text-red-600 dark:text-red-400 mt-1">{{ $stats['stockout_rate'] }}%</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rotation du stock</p>
+            <p class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ $stats['stock_rotation'] }}x</p>
+            <p class="text-[10px] text-gray-400">ce mois</p>
         </div>
     </div>
 
@@ -151,7 +164,7 @@
 
         <!-- Top Customers -->
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Clients les plus rentables</h3>
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Top 10 clients</h3>
             @if(count($topCustomers) > 0)
                 <div class="space-y-3">
                     @foreach($topCustomers as $c)
@@ -169,18 +182,18 @@
             @endif
         </div>
 
-        <!-- Flop Products -->
+        <!-- Top Suppliers -->
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Produits les moins vendus</h3>
-            @if(count($flopProducts) > 0)
-                <div class="space-y-2">
-                    @foreach($flopProducts as $p)
-                        <div class="flex items-center gap-3">
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $p['product_name'] }}</p>
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Top 10 fournisseurs</h3>
+            @if(count($topSuppliers) > 0)
+                <div class="space-y-3">
+                    @foreach($topSuppliers as $s)
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $s['supplier']['name'] ?? 'N/A' }}</p>
+                                <p class="text-xs text-gray-500">{{ $s['total_orders'] }} commande(s)</p>
                             </div>
-                            <span class="text-xs text-gray-500">{{ (int) $p['total_qty'] }} vendu(s)</span>
-                            <span class="text-sm text-gray-400">{{ number_format($p['total_revenue'], 0, ',', ' ') }} F</span>
+                            <span class="text-sm font-semibold text-amber-600 dark:text-amber-400">{{ number_format($s['total_spent'], 0, ',', ' ') }} F</span>
                         </div>
                     @endforeach
                 </div>
@@ -233,7 +246,7 @@
                         </li>
                     @endforeach
                 </ul>
-                <a href="{{ route('lots.index') }}" wire:navigate class="block text-center text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline pt-2">Voir tous les lots →</a>
+                <a href="{{ route('stock.index') }}" wire:navigate class="block text-center text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline pt-2">Voir le stock →</a>
             @else
                 <p class="text-sm text-gray-500 dark:text-gray-400 text-center py-8">Aucune expiration imminente</p>
             @endif

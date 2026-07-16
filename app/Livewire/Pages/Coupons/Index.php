@@ -39,6 +39,11 @@ class Index extends Component
 
     public string $search = '';
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view coupons'), 403);
+    }
+
     public function render()
     {
         $companyId = auth()->user()->company_id;
@@ -55,7 +60,7 @@ class Index extends Component
             ->pluck('name', 'id');
 
         return view('livewire.pages.coupons.index', compact('coupons', 'promotions'))
-            ->layout('components.layouts.app', ['title' => 'Coupons']);
+            ->layout('layouts.app', ['header' => 'Coupons']);
     }
 
     public function generateCode()

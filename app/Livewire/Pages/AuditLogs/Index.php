@@ -28,6 +28,11 @@ class Index extends Component
     #[Url(as: 'date_to')]
     public string $dateTo = '';
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view audit log'), 403);
+    }
+
     public string $sortField = 'created_at';
     public string $sortDirection = 'desc';
 
@@ -97,6 +102,6 @@ class Index extends Component
             'logs' => $logs,
             'actions' => AuditLog::actionsList(),
             'modules' => AuditLog::modulesList(),
-        ])->layout('components.layouts.app');
+        ])->layout('layouts.app', ['header' => 'Journal d\'audit']);
     }
 }

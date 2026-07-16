@@ -16,6 +16,11 @@ class Index extends Component
 
     public ?string $severity = null;
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('view alerts'), 403);
+    }
+
     public function markAsRead(int $id): void
     {
         $alert = Alert::forUser(auth()->id(), auth()->user()->company_id)->findOrFail($id);

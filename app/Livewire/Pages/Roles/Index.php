@@ -17,6 +17,11 @@ class Index extends Component
 
     public $rolePermissions = [];
 
+    public function mount()
+    {
+        abort_unless(auth()->user()->can('manage roles'), 403);
+    }
+
     public function render()
     {
         $roles = Role::with('permissions')->orderBy('name')->get();

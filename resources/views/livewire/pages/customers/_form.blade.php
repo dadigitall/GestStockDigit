@@ -20,7 +20,7 @@
             <select wire:model="customer_category_id" class="w-full border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-indigo-500">
                 <option value="">Aucune</option>
                 @foreach($categories as $cat)
-                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                    <option value="{{ $cat['id'] }}">{{ $cat['name'] }}</option>
                 @endforeach
             </select>
         </div>

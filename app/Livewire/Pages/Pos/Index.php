@@ -5,11 +5,15 @@ namespace App\Livewire\Pages\Pos;
 use App\Models\CashRegister;
 use App\Models\Customer;
 use App\Models\GiftCard;
+use App\Models\Lot;
 use App\Models\Product;
+use App\Models\ProductStore;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Index extends Component
@@ -58,6 +62,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('create sales'), 403);
         $this->customers = Customer::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)
             ->orderBy('name')
@@ -71,10 +76,10 @@ class Index extends Component
 
     public function repriceCart()
     {
-        $customer = $this->customerId ? Customer::find($this->customerId) : null;
+        $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
 
         $this->cart = collect($this->cart)->map(function ($item) use ($customer) {
-            $product = Product::find($item['id']);
+            $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
             if ($product) {
                 $price = $product->getPriceForCustomer($customer, $item['qty'], auth()->user()->store_id);
                 $item['price'] = $price;
@@ -122,7 +127,24 @@ class Index extends Component
         if ($product->is_stockable) {
             $needed = $product->convertToPurchaseQuantity(1);
             if ($needed > $product->stock_quantity) {
-                session()->flash('error', "Stock insuffisant pour {$product->name}");
+                $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                if (! $negativeStock) {
+                    session()->flash('error', "Stock insuffisant pour {$product->name}");
+
+                    return;
+                }
+            }
+        }
+
+        if ($product->track_expiry) {
+            $validLots = Lot::where('product_id', $product->id)
+                ->where('remaining_quantity', '>', 0)
+                ->where(function ($q) {
+                    $q->whereNull('expiry_date')->orWhere('expiry_date', '>', now());
+                })
+                ->count();
+            if ($validLots === 0) {
+                session()->flash('error', "Tous les lots de {$product->name} sont expirés.");
 
                 return;
             }
@@ -136,11 +158,14 @@ class Index extends Component
                     $newQty = $item['qty'] + 1;
                     $requestedQty = $product->convertToPurchaseQuantity($newQty);
                     if ($product->is_stockable && $requestedQty > $product->stock_quantity) {
-                        session()->flash('error', "Stock insuffisant pour {$product->name}");
+                        $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                        if (! $negativeStock) {
+                            session()->flash('error', "Stock insuffisant pour {$product->name}");
 
-                        return $item;
+                            return $item;
+                        }
                     }
-                    $customer = $this->customerId ? Customer::find($this->customerId) : null;
+                    $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
                     $item['price'] = $product->getPriceForCustomer($customer, $newQty, auth()->user()->store_id);
                     $item['qty'] = $newQty;
                     $item['subtotal'] = $newQty * $item['price'];
@@ -149,7 +174,7 @@ class Index extends Component
                 return $item;
             })->toArray();
         } else {
-            $customer = $this->customerId ? Customer::find($this->customerId) : null;
+            $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
             $price = $product->getPriceForCustomer($customer, 1, auth()->user()->store_id);
 
             $this->cart[] = [
@@ -176,17 +201,20 @@ class Index extends Component
             $this->cart = array_values($this->cart);
         } else {
             $item = &$this->cart[$index];
-            $product = Product::find($item['id']);
+            $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
             if ($product && $product->is_stockable) {
                 $requestedQty = $product->convertToPurchaseQuantity($qty);
                 if ($requestedQty > $product->stock_quantity) {
-                    session()->flash('error', "Stock insuffisant pour {$item['name']}");
+                    $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
+                    if (! $negativeStock) {
+                        session()->flash('error', "Stock insuffisant pour {$item['name']}");
 
-                    return;
+                        return;
+                    }
                 }
             }
             $item['qty'] = $qty;
-            $customer = $this->customerId ? Customer::find($this->customerId) : null;
+            $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
             $price = $product?->getPriceForCustomer($customer, $qty, auth()->user()->store_id) ?? $item['price'];
             $item['price'] = $price;
             $item['subtotal'] = $qty * $price;
@@ -257,6 +285,19 @@ class Index extends Component
         if (empty($this->cart)) {
             return;
         }
+
+        $storeId = auth()->user()->store_id;
+        $register = CashRegister::where('store_id', $storeId)
+            ->where('company_id', auth()->user()->company_id)
+            ->where('status', 'open')
+            ->first();
+
+        if (! $register) {
+            session()->flash('error', 'Aucune caisse ouverte. Veuillez d\'abord ouvrir une caisse dans le module Caisse.');
+
+            return;
+        }
+
         $this->paidAmount = $this->total;
         $this->changeAmount = 0;
         $this->secondaryPaymentMethod = '';
@@ -274,9 +315,13 @@ class Index extends Component
 
     public function confirmSale()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
             'paidAmount' => 'required|numeric|min:0',
             'paymentMethod' => 'required|string',
+            'customerId' => ['nullable', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'cart.*.id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
         ]);
 
         $effectivePaid = (float) $this->paidAmount + (float) $this->secondaryAmount;
@@ -293,7 +338,7 @@ class Index extends Component
         }
 
         if ($this->paymentMethod === 'credit' && $this->customerId) {
-            $customer = Customer::find($this->customerId);
+            $customer = $this->customerForCompany($this->customerId);
             if ($customer && $customer->wouldExceedCredit($this->total - $effectivePaid)) {
                 session()->flash('error', 'Ce client a atteint son plafond de crédit.');
 
@@ -309,7 +354,7 @@ class Index extends Component
             $walletAmount += (float) $this->secondaryAmount;
         }
         if ($walletAmount > 0 && $this->customerId) {
-            $customer = Customer::find($this->customerId);
+            $customer = $this->customerForCompany($this->customerId);
             if (! $customer || $customer->balance < $walletAmount) {
                 session()->flash('error', 'Solde portefeuille insuffisant.');
 
@@ -319,8 +364,11 @@ class Index extends Component
 
         DB::beginTransaction();
         try {
-            $companyId = auth()->user()->company_id;
             $storeId = auth()->user()->store_id;
+            $register = CashRegister::where('store_id', $storeId)
+                ->where('company_id', $companyId)
+                ->where('status', 'open')
+                ->firstOrFail();
 
             $primaryPaid = (float) $this->paidAmount;
             $secondaryPaid = (float) $this->secondaryAmount;
@@ -357,7 +405,7 @@ class Index extends Component
             ]);
 
             foreach ($this->cart as $item) {
-                $product = Product::find($item['id']);
+                $product = Product::where('company_id', $companyId)->find($item['id']);
 
                 SaleItem::create([
                     'sale_id' => $sale->id,
@@ -375,6 +423,13 @@ class Index extends Component
                     $stockQty = $product->convertToPurchaseQuantity($item['qty']);
                     $stockBefore = $product->stock_quantity;
                     $product->decrement('stock_quantity', $stockQty);
+
+                    $storePivot = ProductStore::firstOrCreate(
+                        ['product_id' => $product->id, 'store_id' => $storeId],
+                        ['stock_quantity' => 0]
+                    );
+                    $pivotBefore = $storePivot->stock_quantity;
+                    $storePivot->decrement('stock_quantity', $stockQty);
 
                     StockMovement::create([
                         'company_id' => $companyId,
@@ -395,47 +450,41 @@ class Index extends Component
 
             // Deduct from customer wallet if wallet payment
             if ($this->paymentMethod === 'wallet' && $this->customerId && $primaryPaid > 0) {
-                Customer::find($this->customerId)->decrement('balance', $primaryPaid);
+                $this->customerForCompany($this->customerId)->decrement('balance', $primaryPaid);
             }
             if ($this->secondaryPaymentMethod === 'wallet' && $this->customerId && $secondaryPaid > 0) {
-                Customer::find($this->customerId)->decrement('balance', $secondaryPaid);
+                $this->customerForCompany($this->customerId)->decrement('balance', $secondaryPaid);
             }
 
-            DB::commit();
-
             // Enregistrer le mouvement de caisse si une caisse est ouverte
-            $register = CashRegister::where('store_id', $storeId)
-                ->where('status', 'open')
-                ->first();
+            $primaryMethod = $this->paymentMethod === 'gift_card' ? 'card' : $this->paymentMethod;
+            $register->addMovement([
+                'user_id' => auth()->id(),
+                'type' => 'cash_sale',
+                'direction' => 'in',
+                'amount' => $primaryPaid + $secondaryPaid,
+                'payment_method' => $primaryMethod === 'mixed' ? 'cash' : $primaryMethod,
+                'description' => 'Vente POS '.$sale->reference,
+                'reference' => $sale->reference,
+                'sourceable_type' => Sale::class,
+                'sourceable_id' => $sale->id,
+            ]);
 
-            if ($register) {
-                $primaryMethod = $this->paymentMethod === 'gift_card' ? 'card' : $this->paymentMethod;
+            if ($this->paymentMethod === 'mixed' && $this->secondaryPaymentMethod) {
                 $register->addMovement([
                     'user_id' => auth()->id(),
                     'type' => 'cash_sale',
                     'direction' => 'in',
-                    'amount' => $primaryPaid + $secondaryPaid,
-                    'payment_method' => $primaryMethod === 'mixed' ? 'cash' : $primaryMethod,
-                    'description' => 'Vente POS '.$sale->reference,
+                    'amount' => $secondaryPaid,
+                    'payment_method' => $this->secondaryPaymentMethod,
+                    'description' => 'Vente POS '.$sale->reference.' (2e moyen)',
                     'reference' => $sale->reference,
                     'sourceable_type' => Sale::class,
                     'sourceable_id' => $sale->id,
                 ]);
-
-                if ($this->paymentMethod === 'mixed' && $this->secondaryPaymentMethod) {
-                    $register->addMovement([
-                        'user_id' => auth()->id(),
-                        'type' => 'cash_sale',
-                        'direction' => 'in',
-                        'amount' => $secondaryPaid,
-                        'payment_method' => $this->secondaryPaymentMethod,
-                        'description' => 'Vente POS '.$sale->reference.' (2e moyen)',
-                        'reference' => $sale->reference,
-                        'sourceable_type' => Sale::class,
-                        'sourceable_id' => $sale->id,
-                    ]);
-                }
             }
+
+            DB::commit();
 
             $this->lastSale = $sale->load('items');
             $this->saleCompleted = true;
@@ -453,12 +502,18 @@ class Index extends Component
 
     public function returnSale($saleId)
     {
-        $originalSale = Sale::with('items.product')->findOrFail($saleId);
+        $originalSale = Sale::where('company_id', auth()->user()->company_id)
+            ->with('items.product')
+            ->findOrFail($saleId);
 
         DB::beginTransaction();
         try {
             $companyId = auth()->user()->company_id;
             $storeId = auth()->user()->store_id;
+            $register = CashRegister::where('store_id', $storeId)
+                ->where('company_id', $companyId)
+                ->where('status', 'open')
+                ->firstOrFail();
 
             $returnSale = Sale::create([
                 'company_id' => $companyId,
@@ -499,6 +554,12 @@ class Index extends Component
                     $stockBefore = $product->stock_quantity;
                     $product->increment('stock_quantity', $stockQty);
 
+                    $storePivot = ProductStore::firstOrCreate(
+                        ['product_id' => $product->id, 'store_id' => $storeId],
+                        ['stock_quantity' => 0]
+                    );
+                    $storePivot->increment('stock_quantity', $stockQty);
+
                     StockMovement::create([
                         'company_id' => $companyId,
                         'product_id' => $product->id,
@@ -518,26 +579,20 @@ class Index extends Component
 
             $originalSale->update(['status' => 'refunded']);
 
-            DB::commit();
-
             // Enregistrer le remboursement en caisse
-            $register = CashRegister::where('store_id', $storeId)
-                ->where('status', 'open')
-                ->first();
+            $register->addMovement([
+                'user_id' => auth()->id(),
+                'type' => 'customer_refund',
+                'direction' => 'out',
+                'amount' => abs($originalSale->paid_amount),
+                'payment_method' => 'cash',
+                'description' => 'Remboursement vente '.$originalSale->reference,
+                'reference' => $originalSale->reference,
+                'sourceable_type' => Sale::class,
+                'sourceable_id' => $originalSale->id,
+            ]);
 
-            if ($register) {
-                $register->addMovement([
-                    'user_id' => auth()->id(),
-                    'type' => 'customer_refund',
-                    'direction' => 'out',
-                    'amount' => abs($originalSale->paid_amount),
-                    'payment_method' => 'cash',
-                    'description' => 'Remboursement vente '.$originalSale->reference,
-                    'reference' => $originalSale->reference,
-                    'sourceable_type' => Sale::class,
-                    'sourceable_id' => $originalSale->id,
-                ]);
-            }
+            DB::commit();
 
             $this->lastSale = $returnSale->load('items');
             $this->saleCompleted = true;
@@ -575,5 +630,10 @@ class Index extends Component
 
         return view('livewire.pages.pos.index', compact('products'))
             ->layout('layouts.app', ['header' => 'Point de vente']);
+    }
+
+    private function customerForCompany(int|string $id): ?Customer
+    {
+        return Customer::where('company_id', auth()->user()->company_id)->find($id);
     }
 }
