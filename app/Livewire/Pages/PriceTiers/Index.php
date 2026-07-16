@@ -105,7 +105,7 @@ class Index extends Component
 
     public function selectProduct(int $id)
     {
-        $product = Product::findOrFail($id);
+        $product = Product::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $this->productId = $product->id;
         $this->productName = $product->name;
         $this->productSearch = $product->name;
@@ -151,7 +151,7 @@ class Index extends Component
 
     public function edit(int $id)
     {
-        $tier = PriceTier::findOrFail($id);
+        $tier = PriceTier::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $this->editId = $tier->id;
         $this->productId = $tier->product_id;
         $this->productName = $tier->product?->name ?? '';
@@ -177,7 +177,7 @@ class Index extends Component
             'price' => 'required|numeric|min:0',
         ]);
 
-        PriceTier::findOrFail($this->editId)->update([
+        PriceTier::where('company_id', auth()->user()->company_id)->findOrFail($this->editId)->update([
             'product_id' => $this->productId,
             'category_id' => $this->categoryId ?: null,
             'customer_category_id' => $this->customerCategoryId ?: null,
@@ -200,14 +200,14 @@ class Index extends Component
 
     public function toggleActive(int $id)
     {
-        $tier = PriceTier::findOrFail($id);
+        $tier = PriceTier::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $tier->update(['is_active' => ! $tier->is_active]);
         session()->flash('success', 'Palier '.($tier->is_active ? 'activé' : 'désactivé').'.');
     }
 
     public function delete(int $id)
     {
-        PriceTier::findOrFail($id)->delete();
+        PriceTier::where('company_id', auth()->user()->company_id)->findOrFail($id)->delete();
         session()->flash('success', 'Palier de prix supprimé.');
     }
 

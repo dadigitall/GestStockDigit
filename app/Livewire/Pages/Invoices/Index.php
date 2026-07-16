@@ -114,7 +114,7 @@ class Index extends Component
 
     public function addToCart($productId)
     {
-        $product = Product::find($productId);
+        $product = Product::where('company_id', auth()->user()->company_id)->find($productId);
         if (! $product) {
             return;
         }
@@ -272,7 +272,7 @@ class Index extends Component
 
     public function edit($id)
     {
-        $invoice = Invoice::with('items')->findOrFail($id);
+        $invoice = Invoice::where('company_id', auth()->user()->company_id)->with('items')->findOrFail($id);
         $this->editId = $id;
         $this->customerId = $invoice->customer_id;
         $this->type = $invoice->type;
@@ -304,7 +304,7 @@ class Index extends Component
 
         DB::beginTransaction();
         try {
-            $invoice = Invoice::findOrFail($this->editId);
+            $invoice = Invoice::where('company_id', auth()->user()->company_id)->findOrFail($this->editId);
 
             $invoice->update([
                 'customer_id' => $this->customerId,
@@ -355,7 +355,7 @@ class Index extends Component
 
     public function markPaid($id)
     {
-        $invoice = Invoice::findOrFail($id);
+        $invoice = Invoice::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $invoice->update([
             'status' => 'paid',
             'paid_amount' => $invoice->total,
@@ -368,7 +368,7 @@ class Index extends Component
     public function recordPayment($id)
     {
         $this->paymentInvoiceId = $id;
-        $invoice = Invoice::findOrFail($id);
+        $invoice = Invoice::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $this->paymentAmount = $invoice->amount_due;
         $this->showPaymentModal = true;
     }
@@ -377,7 +377,7 @@ class Index extends Component
     {
         $this->validate(['paymentAmount' => 'required|numeric|min:0.01']);
 
-        $invoice = Invoice::findOrFail($this->paymentInvoiceId);
+        $invoice = Invoice::where('company_id', auth()->user()->company_id)->findOrFail($this->paymentInvoiceId);
         $newPaid = $invoice->paid_amount + $this->paymentAmount;
         $amountDue = max(0, $invoice->total - $newPaid);
 
@@ -515,7 +515,7 @@ class Index extends Component
 
         $detail = null;
         if ($this->showDetail && $this->detailId) {
-            $detail = Invoice::with(['customer', 'items', 'user'])
+            $detail = Invoice::where('company_id', auth()->user()->company_id)->with(['customer', 'items', 'user'])
                 ->where('company_id', $companyId)
                 ->find($this->detailId);
         }

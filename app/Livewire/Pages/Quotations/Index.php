@@ -305,7 +305,7 @@ class Index extends Component
 
     public function edit($id)
     {
-        $quotation = Quotation::with('items.product')->findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if ($quotation->status !== 'draft') {
             session()->flash('error', 'Seul un brouillon peut être modifié.');
 
@@ -340,7 +340,7 @@ class Index extends Component
 
     public function send($id)
     {
-        $quotation = Quotation::findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if ($quotation->status !== 'draft') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -356,7 +356,7 @@ class Index extends Component
 
     public function accept($id)
     {
-        $quotation = Quotation::findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if ($quotation->status !== 'sent') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -372,7 +372,7 @@ class Index extends Component
 
     public function refuse($id)
     {
-        $quotation = Quotation::findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if ($quotation->status !== 'sent') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -388,7 +388,7 @@ class Index extends Component
 
     public function cancel($id)
     {
-        $quotation = Quotation::findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if (! in_array($quotation->status, ['draft', 'sent'])) {
             session()->flash('error', 'Ce devis ne peut plus être annulé.');
 
@@ -401,7 +401,7 @@ class Index extends Component
 
     public function convertToInvoice($id)
     {
-        $quotation = Quotation::with('items')->findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->with('items')->findOrFail($id);
         if ($quotation->status !== 'accepted') {
             session()->flash('error', 'Seul un devis accepté peut être transformé en facture.');
 
@@ -466,7 +466,7 @@ class Index extends Component
 
     public function delete($id)
     {
-        $quotation = Quotation::findOrFail($id);
+        $quotation = Quotation::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $ref = $quotation->reference;
         $quotation->delete();
         session()->flash('message', "Devis {$ref} supprimé.");

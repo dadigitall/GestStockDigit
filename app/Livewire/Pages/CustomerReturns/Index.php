@@ -93,7 +93,7 @@ class Index extends Component
 
         $detail = null;
         if ($this->detailId) {
-            $detail = CustomerReturn::with(['items.product', 'customer', 'user', 'sale', 'approvedBy', 'creditNote'])->find($this->detailId);
+            $detail = CustomerReturn::where('company_id', auth()->user()->company_id)->with(['items.product', 'customer', 'user', 'sale', 'approvedBy', 'creditNote'])->find($this->detailId);
         }
 
         // Search for sale by reference
@@ -120,7 +120,7 @@ class Index extends Component
 
     public function selectSale(int $id)
     {
-        $sale = Sale::with(['items.product', 'customer'])->findOrFail($id);
+        $sale = Sale::where('company_id', auth()->user()->company_id)->with(['items.product', 'customer'])->findOrFail($id);
         $this->saleId = (string) $sale->id;
         $this->customerId = (string) $sale->customer_id;
         $this->saleSearch = $sale->reference;
@@ -197,7 +197,7 @@ class Index extends Component
 
             foreach ($this->cart as $item) {
                 $lineTotal = $item['return_qty'] * $item['price'];
-                $product = Product::find($item['id']);
+                $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
                 $purchasePrice = $product?->purchase_price ?? 0;
                 $marginImpact = ($item['price'] - $purchasePrice) * $item['return_qty'];
                 $totalMarginImpact += $marginImpact;
@@ -315,7 +315,7 @@ class Index extends Component
 
     public function approve(int $id)
     {
-        $return = CustomerReturn::findOrFail($id);
+        $return = CustomerReturn::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $return->update([
             'status' => 'approved',
             'approved_by' => auth()->id(),
@@ -325,7 +325,7 @@ class Index extends Component
 
     public function reject(int $id)
     {
-        $return = CustomerReturn::findOrFail($id);
+        $return = CustomerReturn::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $return->update(['status' => 'rejected']);
     }
 
@@ -345,7 +345,7 @@ class Index extends Component
             'cancelReason' => 'required|string|min:5|max:500',
         ]);
 
-        $sale = Sale::with('items', 'customer', 'store')->findOrFail($this->cancelSaleId);
+        $sale = Sale::where('company_id', auth()->user()->company_id)->with('items', 'customer', 'store')->findOrFail($this->cancelSaleId);
         $companyId = auth()->user()->company_id;
         $storeId = auth()->user()->store_id ?? $sale->store_id;
 

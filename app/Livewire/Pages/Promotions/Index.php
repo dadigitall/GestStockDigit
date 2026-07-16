@@ -166,7 +166,7 @@ class Index extends Component
 
     public function edit(int $id)
     {
-        $promo = Promotion::with(['products', 'categories', 'customers', 'stores'])->findOrFail($id);
+        $promo = Promotion::where('company_id', auth()->user()->company_id)->with(['products', 'categories', 'customers', 'stores'])->findOrFail($id);
         $this->editId = $promo->id;
         $this->name = $promo->name;
         $this->promotionType = $promo->type;
@@ -195,7 +195,7 @@ class Index extends Component
             'name' => 'required|string|max:255',
         ]);
 
-        $promotion = Promotion::findOrFail($this->editId);
+        $promotion = Promotion::where('company_id', auth()->user()->company_id)->findOrFail($this->editId);
         $promotion->update([
             'name' => $this->name,
             'type' => $this->promotionType,
@@ -225,14 +225,14 @@ class Index extends Component
 
     public function toggleActive(int $id)
     {
-        $promo = Promotion::findOrFail($id);
+        $promo = Promotion::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $promo->update(['is_active' => ! $promo->is_active]);
         session()->flash('success', 'Promotion '.($promo->is_active ? 'activée' : 'désactivée').'.');
     }
 
     public function delete(int $id)
     {
-        Promotion::findOrFail($id)->delete();
+        Promotion::where('company_id', auth()->user()->company_id)->findOrFail($id)->delete();
         session()->flash('success', 'Promotion supprimée.');
     }
 

@@ -97,7 +97,7 @@ class Index extends Component
 
     public function edit(int $id)
     {
-        $coupon = Coupon::findOrFail($id);
+        $coupon = Coupon::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $this->editId = $coupon->id;
         $this->code = $coupon->code;
         $this->couponType = $coupon->type;
@@ -120,7 +120,7 @@ class Index extends Component
             'value' => 'required|numeric|min:0',
         ]);
 
-        Coupon::findOrFail($this->editId)->update([
+        Coupon::where('company_id', auth()->user()->company_id)->findOrFail($this->editId)->update([
             'promotion_id' => $this->promotionId,
             'code' => strtoupper($this->code),
             'type' => $this->couponType,
@@ -141,14 +141,14 @@ class Index extends Component
 
     public function toggleActive(int $id)
     {
-        $coupon = Coupon::findOrFail($id);
+        $coupon = Coupon::where('company_id', auth()->user()->company_id)->findOrFail($id);
         $coupon->update(['is_active' => ! $coupon->is_active]);
         session()->flash('success', 'Coupon '.($coupon->is_active ? 'activé' : 'désactivé').'.');
     }
 
     public function delete(int $id)
     {
-        Coupon::findOrFail($id)->delete();
+        Coupon::where('company_id', auth()->user()->company_id)->findOrFail($id)->delete();
         session()->flash('success', 'Coupon supprimé.');
     }
 

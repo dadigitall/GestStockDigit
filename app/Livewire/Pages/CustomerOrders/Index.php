@@ -130,7 +130,7 @@ class Index extends Component
             return;
         }
 
-        $customer = $this->customerId ? Customer::find($this->customerId) : null;
+        $customer = $this->customerId ? Customer::where('company_id', auth()->user()->company_id)->find($this->customerId) : null;
         $price = $product->getPriceForCustomer($customer, 1, auth()->user()->store_id);
 
         $this->cart[] = [
@@ -318,7 +318,7 @@ class Index extends Component
 
     public function edit($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if ($order->status !== 'draft') {
             session()->flash('error', 'Seul un brouillon peut être modifié.');
 
@@ -355,7 +355,7 @@ class Index extends Component
 
     public function confirm($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if ($order->status !== 'draft') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -415,7 +415,7 @@ class Index extends Component
 
     public function startPreparing($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if (! in_array($order->status, ['confirmed'])) {
             session()->flash('error', 'Action non autorisée.');
 
@@ -428,7 +428,7 @@ class Index extends Component
 
     public function markReady($id)
     {
-        $order = CustomerOrder::findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->findOrFail($id);
         if ($order->status !== 'preparing') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -441,7 +441,7 @@ class Index extends Component
 
     public function markDelivered($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if ($order->status !== 'ready') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -493,7 +493,7 @@ class Index extends Component
 
     public function markInvoiced($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if (! in_array($order->status, ['delivered', 'ready'])) {
             session()->flash('error', 'Action non autorisée.');
 
@@ -550,7 +550,7 @@ class Index extends Component
 
     public function markPaid($id)
     {
-        $order = CustomerOrder::with('customer')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('customer')->findOrFail($id);
         if ($order->status !== 'invoiced') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -585,7 +585,7 @@ class Index extends Component
 
     public function cancel($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         if (! in_array($order->status, ['draft', 'confirmed', 'preparing'])) {
             session()->flash('error', 'Cette commande ne peut plus être annulée.');
 
@@ -613,7 +613,7 @@ class Index extends Component
 
     public function delete($id)
     {
-        $order = CustomerOrder::with('items.product')->findOrFail($id);
+        $order = CustomerOrder::where('company_id', auth()->user()->company_id)->with('items.product')->findOrFail($id);
         $ref = $order->reference;
         if (in_array($order->status, ['confirmed', 'preparing'])) {
             foreach ($order->items as $item) {
