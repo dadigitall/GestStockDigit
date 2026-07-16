@@ -66,6 +66,29 @@ test('un panier avec prix falsifié à 0 mais payé au vrai prix enregistre le v
     expect((float) $sale->items->first()->unit_price)->toBe(1000.0);
 });
 
+test('une vente dépassant le stock disponible est refusée (R6, pas de survente)', function () {
+    [$user, $product] = posContext();
+    $product->update(['stock_quantity' => 1]);
+
+    Livewire::actingAs($user)->test(Index::class)
+        ->set('cart', [[
+            'id' => $product->id,
+            'name' => $product->name,
+            'reference' => $product->reference,
+            'price' => 1000,
+            'qty' => 5, // > stock (1)
+            'subtotal' => 5000,
+            'tax_rate' => 0,
+            'stock' => 1,
+        ]])
+        ->set('paymentMethod', 'cash')
+        ->set('paidAmount', 5000)
+        ->call('confirmSale');
+
+    expect(Sale::count())->toBe(0);
+    expect((float) $product->fresh()->stock_quantity)->toBe(1.0); // inchangé
+});
+
 test('un panier falsifié à 0 payé 0 est refusé (pas de vente gratuite)', function () {
     [$user, $product] = posContext();
 

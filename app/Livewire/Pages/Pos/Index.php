@@ -369,6 +369,7 @@ class Index extends Component
     public function confirmSale()
     {
         $companyId = auth()->user()->company_id;
+        $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
 
         $this->validate([
             'paidAmount' => 'required|numeric|min:0',
@@ -486,7 +487,16 @@ class Index extends Component
                     'subtotal' => $item['subtotal'],
                 ]);
                 if ($product && $product->is_stockable) {
+                    // Verrou pessimiste + re-vérification de disponibilité (anti-survente concurrente).
+                    $product = Product::where('company_id', $companyId)
+                        ->lockForUpdate()
+                        ->findOrFail($product->id);
                     $stockQty = $product->convertToPurchaseQuantity($item['qty']);
+
+                    if (! $negativeStock && $stockQty > $product->stock_quantity) {
+                        throw new \RuntimeException("Stock insuffisant pour {$product->name}.");
+                    }
+
                     $stockBefore = $product->stock_quantity;
                     $product->decrement('stock_quantity', $stockQty);
 
