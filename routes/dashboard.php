@@ -9,7 +9,7 @@ use Codianselme\LaraSygmef\Http\Controllers\DashboardController;
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('emecf')->name('emecf.dashboard.')->middleware('web')->group(function () {
+Route::prefix('emecf')->name('emecf.dashboard.')->middleware(['web', 'auth', 'verified'])->group(function () {
     // Dashboard principal
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('index');
     
@@ -17,12 +17,8 @@ Route::prefix('emecf')->name('emecf.dashboard.')->middleware('web')->group(funct
     Route::get('/invoices', [DashboardController::class, 'invoices'])->name('invoices');
     Route::get('/invoices/create', [DashboardController::class, 'create'])->name('create');
     
-    // Routes POST - Désactiver CSRF pour Testbench
-    $csrfMiddleware = app()->environment('testing') ? [] : ['web'];
-    
     Route::post('/invoices', [DashboardController::class, 'store'])
-        ->name('store')
-        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class);
+        ->name('store');
     
     Route::get('/invoices/{id}', [DashboardController::class, 'show'])
         ->where('id', '[0-9]+')
@@ -31,16 +27,13 @@ Route::prefix('emecf')->name('emecf.dashboard.')->middleware('web')->group(funct
     // Actions sur les factures
     Route::post('/invoices/{id}/confirm', [DashboardController::class, 'confirm'])
         ->where('id', '[0-9]+')
-        ->name('confirm')
-        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class);
+        ->name('confirm');
         
     // Route spéciale pour le mode Démo (Confirmation par UID sans ID local)
     Route::post('/invoices/confirm-by-uid', [DashboardController::class, 'confirmByUid'])
-        ->name('confirm_by_uid')
-        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class);
+        ->name('confirm_by_uid');
         
     Route::post('/invoices/{id}/cancel', [DashboardController::class, 'cancel'])
         ->where('id', '[0-9]+')
-        ->name('cancel')
-        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class);
+        ->name('cancel');
 });
