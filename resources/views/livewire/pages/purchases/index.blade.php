@@ -67,7 +67,7 @@
         <div class="absolute z-50 mt-1 w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-60 overflow-y-auto">
             @foreach($productResults as $p)
                 <button type="button" class="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 last:border-0">
-                    {{ $p['name'] }} @if($p['sku'])<span class="text-gray-500">({{ $p['sku'] }})</span>@endif
+                    {{ $p['name'] }} @if($p['reference'])<span class="text-gray-500">({{ $p['reference'] }})</span>@endif
                     @if($p['purchase_price'])<span class="float-right text-gray-400">{{ number_format($p['purchase_price'], 0, ',', ' ') }} F</span>@endif
                 </button>
             @endforeach

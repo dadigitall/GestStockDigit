@@ -9,6 +9,7 @@ use App\Models\Store;
 use App\Models\Transfer;
 use App\Models\TransferItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -62,6 +63,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view transfers'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)
             ->where('is_active', true)
@@ -76,7 +78,7 @@ class Index extends Component
         $companyId = auth()->user()->company_id;
 
         $transfers = Transfer::forCompany($companyId)
-            ->with(['sourceStore', 'destinationStore', 'requestedBy', 'approvedBy', 'preparedBy', 'shippedBy', 'receivedBy'])
+            ->with(['sourceStore', 'destinationStore', 'requestedBy', 'approvedBy', 'preparedBy', 'shippedBy', 'receivedBy', 'validatedBy'])
             ->when($this->search, fn ($q) => $q->where(function ($q) {
                 $q->where('reference', 'like', "%{$this->search}%")
                     ->orWhere('title', 'like', "%{$this->search}%");
@@ -90,7 +92,7 @@ class Index extends Component
             $detail = Transfer::forCompany($companyId)
                 ->with([
                     'items.product', 'sourceStore', 'destinationStore',
-                    'requestedBy', 'approvedBy', 'preparedBy', 'shippedBy', 'receivedBy',
+                    'requestedBy', 'approvedBy', 'preparedBy', 'shippedBy', 'receivedBy', 'validatedBy',
                 ])
                 ->find($this->detailId);
         }
@@ -109,7 +111,7 @@ class Index extends Component
 
     public function edit($id)
     {
-        $transfer = Transfer::with('items.product')->findOrFail($id);
+        $transfer = $this->transferForCompany($id, ['items.product']);
         if ($transfer->status !== 'draft') {
             session()->flash('error', 'Seul un brouillon peut être modifié.');
 
@@ -176,10 +178,7 @@ class Index extends Component
 
     public function addItem($productId)
     {
-        $product = Product::find($productId);
-        if (! $product) {
-            return;
-        }
+        $product = $this->productForCompany($productId);
 
         foreach ($this->transferItems as $item) {
             if ($item['product_id'] === (string) $productId) {
@@ -207,44 +206,42 @@ class Index extends Component
 
     public function save()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'sourceStoreId' => 'required|exists:stores,id',
-            'destinationStoreId' => 'required|exists:stores,id|different:sourceStoreId',
+            'sourceStoreId' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)],
+            'destinationStoreId' => ['required', 'different:sourceStoreId', Rule::exists('stores', 'id')->where('company_id', $companyId)],
             'transferTitle' => 'nullable|string|max:255',
             'transferItems' => 'required|array|min:1',
-            'transferItems.*.product_id' => 'required|exists:products,id',
+            'transferItems.*.product_id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'transferItems.*.quantity' => 'required|numeric|min:0.01',
         ]);
 
-        $companyId = auth()->user()->company_id;
-
         DB::beginTransaction();
         try {
-            $transfer = Transfer::updateOrCreate(
-                ['id' => $this->editId],
-                [
-                    'company_id' => $companyId,
-                    'title' => $this->transferTitle,
-                    'source_store_id' => $this->sourceStoreId,
-                    'destination_store_id' => $this->destinationStoreId,
-                    'notes' => $this->transferNotes,
-                ]
-            );
+            $payload = [
+                'company_id' => $companyId,
+                'title' => $this->transferTitle,
+                'source_store_id' => $this->sourceStoreId,
+                'destination_store_id' => $this->destinationStoreId,
+                'notes' => $this->transferNotes,
+            ];
 
-            if (! $this->editId) {
+            if ($this->editId) {
+                $transfer = $this->transferForCompany($this->editId);
+                $transfer->update($payload);
+                $transfer->items()->delete();
+            } else {
+                $transfer = Transfer::create($payload);
                 $transfer->status = 'draft';
                 $transfer->requested_by = auth()->id();
                 $transfer->requested_at = now();
                 $transfer->save();
             }
 
-            if ($this->editId) {
-                $transfer->items()->delete();
-            }
-
             $items = [];
             foreach ($this->transferItems as $data) {
-                $product = Product::find($data['product_id']);
+                $product = $this->productForCompany($data['product_id']);
                 $items[] = [
                     'transfer_id' => $transfer->id,
                     'product_id' => $data['product_id'],
@@ -272,7 +269,7 @@ class Index extends Component
 
     public function submit($id)
     {
-        $transfer = Transfer::findOrFail($id);
+        $transfer = $this->transferForCompany($id);
         if ($transfer->status !== 'draft') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -289,7 +286,13 @@ class Index extends Component
 
     public function approve($id)
     {
-        $transfer = Transfer::findOrFail($id);
+        if (! auth()->user()->can('approve transfers')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour approuver les transferts.');
+
+            return;
+        }
+
+        $transfer = $this->transferForCompany($id);
         if ($transfer->status !== 'requested') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -306,7 +309,13 @@ class Index extends Component
 
     public function reject($id)
     {
-        $transfer = Transfer::findOrFail($id);
+        if (! auth()->user()->can('approve transfers')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour rejeter les transferts.');
+
+            return;
+        }
+
+        $transfer = $this->transferForCompany($id);
         if ($transfer->status !== 'requested') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -323,7 +332,7 @@ class Index extends Component
 
     public function prepare($id)
     {
-        $transfer = Transfer::findOrFail($id);
+        $transfer = $this->transferForCompany($id);
         if ($transfer->status !== 'approved') {
             session()->flash('error', 'Action non autorisée.');
 
@@ -342,7 +351,7 @@ class Index extends Component
 
     public function openShip($id)
     {
-        $transfer = Transfer::with('items.product')->findOrFail($id);
+        $transfer = $this->transferForCompany($id, ['items.product']);
         if ($transfer->status !== 'prepared') {
             session()->flash('error', 'Le transfert doit être préparé avant expédition.');
 
@@ -367,19 +376,19 @@ class Index extends Component
 
     public function saveShip()
     {
-        $transfer = Transfer::findOrFail($this->shipTransferId);
+        $transfer = $this->transferForCompany($this->shipTransferId);
 
         DB::beginTransaction();
         try {
             foreach ($this->shipItems as $itemId => $data) {
-                $item = TransferItem::findOrFail($itemId);
+                $item = $this->transferItemForCompany((int) $itemId, $transfer);
                 $shippedQty = (float) ($data['quantity_shipped'] ?? 0);
 
                 if ($shippedQty <= 0) {
                     continue;
                 }
 
-                $product = Product::findOrFail($item->product_id);
+                $product = $this->productForCompany($item->product_id);
                 $oldStock = $product->stock_quantity ?? 0;
                 $newStock = max(0, $oldStock - $shippedQty);
 
@@ -442,8 +451,8 @@ class Index extends Component
 
     public function openReceive($id)
     {
-        $transfer = Transfer::with('items.product')->findOrFail($id);
-        if (! in_array($transfer->status, ['shipped'])) {
+        $transfer = $this->transferForCompany($id, ['items.product']);
+        if (! in_array($transfer->status, ['shipped', 'in_transit'])) {
             session()->flash('error', 'Le transfert doit être expédié avant réception.');
 
             return;
@@ -467,7 +476,7 @@ class Index extends Component
 
     public function saveReceive()
     {
-        $transfer = Transfer::findOrFail($this->receiveTransferId);
+        $transfer = $this->transferForCompany($this->receiveTransferId);
 
         DB::beginTransaction();
         try {
@@ -475,7 +484,7 @@ class Index extends Component
             $hasAnyReceived = false;
 
             foreach ($this->receiveItems as $itemId => $data) {
-                $item = TransferItem::findOrFail($itemId);
+                $item = $this->transferItemForCompany((int) $itemId, $transfer);
                 $receivedQty = (float) ($data['quantity_received'] ?? 0);
                 $shippedQty = (float) ($item->quantity_shipped ?? $item->quantity_requested);
 
@@ -485,7 +494,7 @@ class Index extends Component
                     continue;
                 }
 
-                $product = Product::findOrFail($item->product_id);
+                $product = $this->productForCompany($item->product_id);
 
                 // Decrement transit stock
                 $product->decrement('transit_stock', min($receivedQty, $shippedQty));
@@ -578,7 +587,7 @@ class Index extends Component
 
     public function cancel($id)
     {
-        $transfer = Transfer::findOrFail($id);
+        $transfer = $this->transferForCompany($id);
         if (! in_array($transfer->status, ['draft', 'requested', 'approved', 'prepared'])) {
             session()->flash('error', 'Ce transfert ne peut plus être annulé.');
 
@@ -593,6 +602,8 @@ class Index extends Component
 
     public function viewDetail($id)
     {
+        $this->transferForCompany($id);
+
         $this->detailId = $id;
         $this->showDetail = true;
     }
@@ -605,6 +616,31 @@ class Index extends Component
 
     // ─── Helpers ───
 
+    // ─── Validation finale ───
+
+    public function validateTransfer($id)
+    {
+        if (! auth()->user()->can('approve transfers')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour valider les transferts.');
+
+            return;
+        }
+
+        $transfer = $this->transferForCompany($id);
+        if (! in_array($transfer->status, ['fully_received', 'partially_received'])) {
+            session()->flash('error', 'Le transfert doit être réceptionné avant validation finale.');
+
+            return;
+        }
+
+        $transfer->update([
+            'status' => 'validated',
+            'validated_by' => auth()->id(),
+            'validated_at' => now(),
+        ]);
+        session()->flash('message', "Transfert {$transfer->reference} validé.");
+    }
+
     public function statusBadge($status): string
     {
         return match ($status) {
@@ -615,6 +651,7 @@ class Index extends Component
             'shipped' => 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300',
             'partially_received' => 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300',
             'fully_received' => 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
+            'validated' => 'bg-green-600 text-white',
             'rejected' => 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300',
             'cancelled' => 'bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300',
             default => 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
@@ -631,6 +668,7 @@ class Index extends Component
             'shipped' => 'Expédié',
             'partially_received' => 'Reçu partiellement',
             'fully_received' => 'Reçu totalement',
+            'validated' => 'Validé',
             'rejected' => 'Refusé',
             'cancelled' => 'Annulé',
             default => $status,
@@ -647,5 +685,22 @@ class Index extends Component
             'lost' => 'Perdu',
             default => $status,
         };
+    }
+
+    private function transferForCompany(?int $id, array $with = []): Transfer
+    {
+        return Transfer::forCompany(auth()->user()->company_id)
+            ->with($with)
+            ->findOrFail($id);
+    }
+
+    private function productForCompany(int|string $id): Product
+    {
+        return Product::where('company_id', auth()->user()->company_id)->findOrFail($id);
+    }
+
+    private function transferItemForCompany(int $id, Transfer $transfer): TransferItem
+    {
+        return TransferItem::where('transfer_id', $transfer->id)->findOrFail($id);
     }
 }

@@ -6,17 +6,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Transfer extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'company_id', 'reference', 'title',
         'source_store_id', 'destination_store_id',
         'status',
-        'requested_by', 'approved_by', 'prepared_by', 'shipped_by', 'received_by',
-        'requested_at', 'approved_at', 'prepared_at', 'shipped_at', 'received_at',
+        'requested_by', 'approved_by', 'prepared_by', 'shipped_by', 'received_by', 'validated_by',
+        'requested_at', 'approved_at', 'prepared_at', 'shipped_at', 'received_at', 'validated_at',
         'notes',
     ];
 
@@ -28,6 +29,7 @@ class Transfer extends Model
             'prepared_at' => 'datetime',
             'shipped_at' => 'datetime',
             'received_at' => 'datetime',
+            'validated_at' => 'datetime',
         ];
     }
 
@@ -89,6 +91,11 @@ class Transfer extends Model
         return $this->belongsTo(User::class, 'received_by');
     }
 
+    public function validatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'validated_by');
+    }
+
     public function scopeForCompany($query, $companyId)
     {
         return $query->where('company_id', $companyId);
@@ -101,6 +108,6 @@ class Transfer extends Model
 
     public function scopeActive($query)
     {
-        return $query->whereNotIn('status', ['fully_received', 'rejected', 'cancelled']);
+        return $query->whereNotIn('status', ['fully_received', 'validated', 'rejected', 'cancelled']);
     }
 }

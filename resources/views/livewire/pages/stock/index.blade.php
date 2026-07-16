@@ -141,7 +141,7 @@
                                     <div class="font-medium text-gray-900 dark:text-white text-xs">{{ $product->name }}</div>
                                     @if($product->supplier)<div class="text-[10px] text-gray-400">{{ $product->supplier->name }}</div>@endif
                                 </td>
-                                <td class="px-3 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $product->reference ?? $product->sku ?? '-' }}</td>
+                                <td class="px-3 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $product->reference ?? '-' }}</td>
                                 <td class="px-3 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $product->category?->name ?? '-' }}</td>
                                 <td class="px-3 py-3 text-center text-xs font-medium text-emerald-600 dark:text-emerald-400">{{ number_format($available, $product->unit_sale === 'unit' ? 0 : 2) }}</td>
                                 <td class="px-3 py-3 text-center text-xs {{ ($product->reserved_stock ?? 0) > 0 ? 'text-amber-600 font-medium' : 'text-gray-400' }}">{{ $product->reserved_stock ? number_format($product->reserved_stock, 0) : '-' }}</td>

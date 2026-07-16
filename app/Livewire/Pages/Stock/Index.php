@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Supplier;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -62,6 +63,7 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view stock'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->pluck('name', 'id')->toArray();
         $this->categories = Category::where('company_id', $companyId)->pluck('name', 'id')->toArray();
@@ -76,12 +78,11 @@ class Index extends Component
             ->with([
                 'category', 'supplier',
                 'lots' => fn ($q) => $q->where('remaining_quantity', '>', 0),
-                'stores' => fn ($q) => $q->where('is_active', true),
+                'stores' => fn ($q) => $q->where('stores.is_active', true),
             ])
             ->where(function ($q) {
                 $q->where('name', 'like', "%{$this->search}%")
-                    ->orWhere('reference', 'like', "%{$this->search}%")
-                    ->orWhere('sku', 'like', "%{$this->search}%");
+                    ->orWhere('reference', 'like', "%{$this->search}%");
             })
             ->when($this->filterStore, fn ($q) => $q->whereHas('stores', fn ($s) => $s->where('stores.id', $this->filterStore)))
             ->when($this->filterCategory, fn ($q) => $q->where('category_id', $this->filterCategory))
@@ -166,15 +167,17 @@ class Index extends Component
         $this->productResults = Product::where('company_id', auth()->user()->company_id)
             ->where(function ($q) {
                 $q->where('name', 'like', "%{$this->productSearch}%")
-                    ->orWhere('sku', 'like', "%{$this->productSearch}%");
+                    ->orWhere('reference', 'like', "%{$this->productSearch}%");
             })
             ->limit(10)
-            ->get(['id', 'name', 'sku', 'stock_quantity', 'purchase_price'])
+            ->get(['id', 'name', 'reference', 'stock_quantity', 'purchase_price'])
             ->toArray();
     }
 
     public function selectProduct($id)
     {
+        Product::where('company_id', auth()->user()->company_id)->findOrFail($id);
+
         $this->movementProductId = $id;
         $this->productSearch = '';
         $this->productResults = [];
@@ -182,8 +185,10 @@ class Index extends Component
 
     public function saveMovement()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'movementProductId' => 'required|exists:products,id',
+            'movementProductId' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'movementType' => 'required|string',
             'movementQuantity' => 'required|numeric|min:0.01',
         ]);
@@ -196,18 +201,18 @@ class Index extends Component
         $needsDest = in_array($this->movementType, ['transfer_in', 'transfer_out']);
 
         if ($needsStore) {
-            $this->validate(['movementStoreId' => 'required|exists:stores,id']);
+            $this->validate(['movementStoreId' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)]]);
         }
         if ($needsSource) {
-            $this->validate(['movementSourceStoreId' => 'required|exists:stores,id']);
+            $this->validate(['movementSourceStoreId' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)]]);
         }
         if ($needsDest) {
-            $this->validate(['movementDestinationStoreId' => 'required|exists:stores,id']);
+            $this->validate(['movementDestinationStoreId' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)]]);
         }
 
         DB::beginTransaction();
         try {
-            $product = Product::findOrFail($this->movementProductId);
+            $product = Product::where('company_id', $companyId)->findOrFail($this->movementProductId);
             $oldQty = $product->stock_quantity ?? 0;
             $qty = $this->movementQuantity;
 
@@ -241,7 +246,7 @@ class Index extends Component
             }
 
             $data = [
-                'company_id' => auth()->user()->company_id,
+                'company_id' => $companyId,
                 'product_id' => $product->id,
                 'store_id' => $this->movementStoreId ?: null,
                 'source_store_id' => $this->movementSourceStoreId ?: null,
@@ -282,7 +287,7 @@ class Index extends Component
     {
         $products = Product::where('company_id', $companyId)
             ->with(['category', 'lots' => fn ($q) => $q->where('remaining_quantity', '>', 0)->orderBy('expiry_date')])
-            ->get(['id', 'name', 'category_id', 'supplier_id', 'stock_quantity', 'purchase_price', 'selling_price']);
+            ->get(['id', 'name', 'category_id', 'supplier_id', 'stock_quantity', 'purchase_price', 'sale_price']);
 
         $totalValue = 0;
         $totalPotentialMargin = 0;
@@ -294,7 +299,7 @@ class Index extends Component
         foreach ($products as $p) {
             $qty = $p->stock_quantity ?? 0;
             $cost = $p->purchase_price ?? 0;
-            $price = $p->selling_price ?? 0;
+            $price = $p->sale_price ?? 0;
 
             $value = $qty * $cost;
             $margin = $qty * ($price - $cost);

@@ -26,14 +26,14 @@
                         @foreach($productResults as $p)
                             <button wire:click="selectProduct({{ $p['id'] }})" type="button" class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 border-b border-gray-100 dark:border-gray-700 last:border-0">
                                 <span class="font-medium">{{ $p['name'] }}</span>
-                                @if($p['sku'])<span class="text-gray-400 ml-1">({{ $p['sku'] }})</span>@endif
+                                @if($p['reference'])<span class="text-gray-400 ml-1">({{ $p['reference'] }})</span>@endif
                                 <span class="text-gray-400 ml-2">Stock: {{ number_format($p['stock_quantity'] ?? 0) }}</span>
                             </button>
                         @endforeach
                     </div>
                 @endif
                 @if($movementProductId)
-                    @php $selected = \App\Models\Product::find($movementProductId); @endphp
+                    @php $selected = \App\Models\Product::where('company_id', auth()->user()->company_id)->find($movementProductId); @endphp
                     @if($selected)
                         <div class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
                             {{ $selected->name }} (stock: {{ number_format($selected->stock_quantity ?? 0) }})

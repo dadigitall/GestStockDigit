@@ -163,7 +163,7 @@ class AlertService
                 severity: 'danger',
                 title: 'Crédit dépassé : ' . $customer->name,
                 message: "Le client {$customer->name} a dépassé sa limite de crédit. Solde : " . number_format($customer->balance, 0, ',', ' ') . " F, Limite : " . number_format($customer->credit_limit, 0, ',', ' ') . " F.",
-                actionUrl: route('customers.edit', $customer->id),
+                actionUrl: route('customers.index'),
                 notifiable: $customer,
                 data: ['customer_id' => $customer->id, 'balance' => $customer->balance, 'credit_limit' => $customer->credit_limit],
             );
@@ -187,7 +187,7 @@ class AlertService
                 severity: 'warning',
                 title: 'Commande fournisseur en retard : ' . ($order->reference ?? 'N/A'),
                 message: "La commande {$order->reference} auprès de {$order->supplier->name} est en retard. Livraison attendue le {$order->delivery_date->format('d/m/Y')}.",
-                actionUrl: route('purchase-orders.show', $order->id),
+                actionUrl: route('purchases.index'),
                 notifiable: $order,
                 data: ['order_id' => $order->id, 'supplier_id' => $order->supplier_id, 'expected_date' => $order->delivery_date?->format('Y-m-d')],
             );
@@ -210,7 +210,7 @@ class AlertService
                 severity: 'info',
                 title: 'Transfert à valider',
                 message: "Un transfert de {$transfer->sourceStore->name} vers {$transfer->destinationStore->name} est en attente de validation.",
-                actionUrl: route('transfers.show', $transfer->id),
+                actionUrl: route('transfers.index'),
                 notifiable: $transfer,
                 data: ['transfer_id' => $transfer->id],
                 userId: null,
@@ -234,7 +234,7 @@ class AlertService
                 severity: 'info',
                 title: 'Demande d\'approvisionnement',
                 message: "Une demande d'approvisionnement de {$req->store->name} par {$req->requester->name} est en attente.",
-                actionUrl: route('purchase-requisitions.index'),
+                actionUrl: route('purchases.index'),
                 notifiable: $req,
                 data: ['requisition_id' => $req->id],
             );
@@ -282,7 +282,7 @@ class AlertService
                 severity: 'warning',
                 title: 'Écart d\'inventaire : ' . ($inventory->reference ?? 'N/A'),
                 message: "L'inventaire {$inventory->reference} de {$inventory->store->name} a {$inventory->total_discrepancies} écart(s) pour une valeur de " . number_format($inventory->total_discrepancy_value, 0, ',', ' ') . " F.",
-                actionUrl: route('inventories.show', $inventory->id),
+                actionUrl: route('inventories.index'),
                 notifiable: $inventory,
                 data: ['inventory_id' => $inventory->id, 'discrepancies' => $inventory->total_discrepancies, 'value' => $inventory->total_discrepancy_value],
             );

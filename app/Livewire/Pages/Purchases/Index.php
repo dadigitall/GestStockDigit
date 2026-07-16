@@ -16,6 +16,7 @@ use App\Models\SupplierCreditNote;
 use App\Models\SupplierReturn;
 use App\Models\SupplierReturnItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -112,6 +113,8 @@ class Index extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()->can('view purchases'), 403);
+
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->get();
         $this->suppliers = Supplier::where('company_id', $companyId)->get();
@@ -171,6 +174,8 @@ class Index extends Component
 
     public function editRequisition(PurchaseRequisition $requisition)
     {
+        $requisition = $this->requisitionForCompany($requisition->id, ['items.product']);
+
         $this->editingRequisition = $requisition;
         $this->requisition_store_id = $requisition->store_id;
         $this->requisition_priority = $requisition->priority;
@@ -199,13 +204,15 @@ class Index extends Component
 
     public function saveRequisition()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'requisition_store_id' => 'required|exists:stores,id',
+            'requisition_store_id' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)],
             'requisition_priority' => 'required|in:low,medium,high,urgent',
             'requisition_justification' => 'nullable|string',
             'requisition_desired_date' => 'nullable|date',
             'requisition_items' => 'required|array|min:1',
-            'requisition_items.*.product_id' => 'required|exists:products,id',
+            'requisition_items.*.product_id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'requisition_items.*.quantity' => 'required|numeric|min:0.01',
         ]);
 
@@ -251,30 +258,60 @@ class Index extends Component
 
     public function submitRequisition(PurchaseRequisition $requisition)
     {
+        $requisition = $this->requisitionForCompany($requisition->id);
+
         $requisition->update(['status' => 'submitted']);
         session()->flash('message', 'Demande soumise.');
     }
 
     public function approveRequisition(PurchaseRequisition $requisition)
     {
-        $requisition->update(['status' => 'approved']);
+        $requisition = $this->requisitionForCompany($requisition->id);
+
+        if (! auth()->user()->can('approve purchases')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour approuver les demandes.');
+
+            return;
+        }
+
+        $requisition->update([
+            'status' => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+        ]);
         session()->flash('message', 'Demande approuvée.');
     }
 
     public function rejectRequisition(PurchaseRequisition $requisition)
     {
-        $requisition->update(['status' => 'rejected']);
+        $requisition = $this->requisitionForCompany($requisition->id);
+
+        if (! auth()->user()->can('approve purchases')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour rejeter les demandes.');
+
+            return;
+        }
+
+        $requisition->update([
+            'status' => 'rejected',
+            'rejected_by' => auth()->id(),
+            'rejected_at' => now(),
+        ]);
         session()->flash('message', 'Demande rejetée.');
     }
 
     public function cancelRequisition(PurchaseRequisition $requisition)
     {
+        $requisition = $this->requisitionForCompany($requisition->id);
+
         $requisition->update(['status' => 'cancelled']);
         session()->flash('message', 'Demande annulée.');
     }
 
     public function cancelPO(PurchaseOrder $po)
     {
+        $po = $this->purchaseOrderForCompany($po->id);
+
         $po->update(['status' => 'cancelled']);
         session()->flash('message', 'Commande annulée.');
     }
@@ -300,6 +337,8 @@ class Index extends Component
 
     public function createPOFromRequisition(PurchaseRequisition $requisition)
     {
+        $requisition = $this->requisitionForCompany($requisition->id, ['items.product']);
+
         $this->resetPOForm();
         $this->po_purchase_requisition_id = $requisition->id;
         $this->po_source = 'requisition';
@@ -319,6 +358,8 @@ class Index extends Component
 
     public function editPO(PurchaseOrder $po)
     {
+        $po = $this->purchaseOrderForCompany($po->id, ['items.product']);
+
         $this->editingPO = $po;
         $this->po_supplier_id = $po->supplier_id;
         $this->po_store_id = $po->store_id;
@@ -351,11 +392,14 @@ class Index extends Component
 
     public function savePO()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'po_supplier_id' => 'required|exists:suppliers,id',
-            'po_store_id' => 'required|exists:stores,id',
+            'po_supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
+            'po_store_id' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)],
+            'po_purchase_requisition_id' => ['nullable', Rule::exists('purchase_requisitions', 'id')->where('company_id', $companyId)],
             'po_items' => 'required|array|min:1',
-            'po_items.*.product_id' => 'required|exists:products,id',
+            'po_items.*.product_id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'po_items.*.quantity' => 'required|numeric|min:0.01',
             'po_items.*.unit_price' => 'required|numeric|min:0',
             'po_shipping_cost' => 'nullable|numeric|min:0',
@@ -390,7 +434,7 @@ class Index extends Component
             }
 
             $data = [
-                'company_id' => auth()->user()->company_id,
+                'company_id' => $companyId,
                 'supplier_id' => $this->po_supplier_id,
                 'store_id' => $this->po_store_id,
                 'user_id' => auth()->id(),
@@ -422,6 +466,7 @@ class Index extends Component
 
             if ($this->po_purchase_requisition_id) {
                 PurchaseRequisition::where('id', $this->po_purchase_requisition_id)
+                    ->where('company_id', $companyId)
                     ->where('status', 'approved')
                     ->update(['status' => 'in_progress']);
             }
@@ -437,6 +482,8 @@ class Index extends Component
 
     public function sendPO(PurchaseOrder $po)
     {
+        $po = $this->purchaseOrderForCompany($po->id);
+
         $po->update(['status' => 'sent']);
         session()->flash('message', 'Commande envoyée au fournisseur.');
     }
@@ -465,6 +512,8 @@ class Index extends Component
 
     public function createReceiptFromPO(PurchaseOrder $po)
     {
+        $po = $this->purchaseOrderForCompany($po->id, ['items.product']);
+
         $this->resetReceiptForm();
         $this->receipt_purchase_order_id = $po->id;
         $this->receipt_items = $po->items->map(fn ($i) => [
@@ -483,10 +532,12 @@ class Index extends Component
 
     public function saveReceipt()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'receipt_purchase_order_id' => 'required|exists:purchase_orders,id',
+            'receipt_purchase_order_id' => ['required', Rule::exists('purchase_orders', 'id')->where('company_id', $companyId)],
             'receipt_items' => 'required|array|min:1',
-            'receipt_items.*.product_id' => 'required|exists:products,id',
+            'receipt_items.*.product_id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'receipt_items.*.quantity_accepted' => 'required|numeric|min:0',
             'receipt_items.*.quantity_rejected' => 'required|numeric|min:0',
             'receipt_items.*.unit_cost' => 'required|numeric|min:0',
@@ -494,10 +545,10 @@ class Index extends Component
 
         DB::beginTransaction();
         try {
-            $po = PurchaseOrder::findOrFail($this->receipt_purchase_order_id);
+            $po = $this->purchaseOrderForCompany($this->receipt_purchase_order_id, ['items']);
 
             $receipt = GoodsReceipt::create([
-                'company_id' => auth()->user()->company_id,
+                'company_id' => $companyId,
                 'purchase_order_id' => $po->id,
                 'supplier_id' => $po->supplier_id,
                 'store_id' => $po->store_id,
@@ -521,7 +572,7 @@ class Index extends Component
                 ]);
 
                 if ($item['quantity_accepted'] > 0) {
-                    $product = Product::find($item['product_id']);
+                    $product = $this->productForCompany($item['product_id']);
                     $oldQty = $product->stock_quantity ?? 0;
                     $oldPmp = $product->purchase_price ?? 0;
 
@@ -535,7 +586,7 @@ class Index extends Component
                     $product->update(['purchase_price' => round($newPmp, 2)]);
 
                     StockMovement::create([
-                        'company_id' => auth()->user()->company_id,
+                        'company_id' => $companyId,
                         'product_id' => $item['product_id'],
                         'store_id' => $po->store_id,
                         'user_id' => auth()->id(),
@@ -562,7 +613,7 @@ class Index extends Component
             }
 
             // Mise à jour dette fournisseur
-            $supplier = Supplier::find($po->supplier_id);
+            $supplier = Supplier::where('company_id', $companyId)->find($po->supplier_id);
             if ($supplier) {
                 $supplier->increment('balance', $po->total);
             }
@@ -571,6 +622,7 @@ class Index extends Component
             if ($po->purchase_requisition_id) {
                 $reqStatus = $fullyReceived ? 'delivered_fully' : 'delivered_partially';
                 PurchaseRequisition::where('id', $po->purchase_requisition_id)
+                    ->where('company_id', $companyId)
                     ->whereIn('status', ['in_progress', 'approved'])
                     ->update(['status' => $reqStatus]);
             }
@@ -613,11 +665,15 @@ class Index extends Component
 
     public function saveReturn()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'return_supplier_id' => 'required|exists:suppliers,id',
-            'return_store_id' => 'required|exists:stores,id',
+            'return_supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
+            'return_store_id' => ['required', Rule::exists('stores', 'id')->where('company_id', $companyId)],
+            'return_purchase_order_id' => ['nullable', Rule::exists('purchase_orders', 'id')->where('company_id', $companyId)],
+            'return_goods_receipt_id' => ['nullable', Rule::exists('goods_receipts', 'id')->where('company_id', $companyId)],
             'return_items' => 'required|array|min:1',
-            'return_items.*.product_id' => 'required|exists:products,id',
+            'return_items.*.product_id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
             'return_items.*.quantity' => 'required|numeric|min:0.01',
         ]);
 
@@ -625,7 +681,7 @@ class Index extends Component
         try {
             $totalAmount = 0;
             $return = SupplierReturn::create([
-                'company_id' => auth()->user()->company_id,
+                'company_id' => $companyId,
                 'supplier_id' => $this->return_supplier_id,
                 'store_id' => $this->return_store_id,
                 'user_id' => auth()->id(),
@@ -650,12 +706,12 @@ class Index extends Component
                     'reason' => $item['reason'] ?? null,
                 ]);
 
-                $product = Product::find($item['product_id']);
+                $product = $this->productForCompany($item['product_id']);
                 $oldQty = $product->stock_quantity ?? 0;
                 $product->decrement('stock_quantity', $item['quantity']);
 
                 StockMovement::create([
-                    'company_id' => auth()->user()->company_id,
+                    'company_id' => $companyId,
                     'product_id' => $item['product_id'],
                     'store_id' => $this->return_store_id,
                     'user_id' => auth()->id(),
@@ -673,7 +729,7 @@ class Index extends Component
             // Génération de l'avoir fournisseur
             if ($totalAmount > 0) {
                 SupplierCreditNote::create([
-                    'company_id' => auth()->user()->company_id,
+                    'company_id' => $companyId,
                     'supplier_id' => $this->return_supplier_id,
                     'supplier_return_id' => $return->id,
                     'reference' => SupplierCreditNote::generateReference(),
@@ -682,7 +738,9 @@ class Index extends Component
                     'status' => 'pending',
                 ]);
 
-                Supplier::where('id', $this->return_supplier_id)->decrement('balance', $totalAmount);
+                Supplier::where('company_id', $companyId)
+                    ->where('id', $this->return_supplier_id)
+                    ->decrement('balance', $totalAmount);
             }
 
             DB::commit();
@@ -719,19 +777,16 @@ class Index extends Component
         $this->productResults = Product::where('company_id', auth()->user()->company_id)
             ->where(function ($q) {
                 $q->where('name', 'like', "%{$this->productSearch}%")
-                    ->orWhere('sku', 'like', "%{$this->productSearch}%");
+                    ->orWhere('reference', 'like', "%{$this->productSearch}%");
             })
             ->limit(10)
-            ->get(['id', 'name', 'sku', 'purchase_price'])
+            ->get(['id', 'name', 'reference', 'purchase_price'])
             ->toArray();
     }
 
     public function selectProduct($productId, $context, $index)
     {
-        $product = Product::find($productId);
-        if (! $product) {
-            return;
-        }
+        $product = $this->productForCompany($productId);
 
         $items = match ($context) {
             'requisition' => 'requisition_items',
@@ -742,7 +797,7 @@ class Index extends Component
 
         if ($items && isset($this->{$items}[$index])) {
             $this->{$items}[$index]['product_id'] = $product->id;
-            $this->{$items}[$index]['product_name'] = $product->name.($product->sku ? " ({$product->sku})" : '');
+            $this->{$items}[$index]['product_name'] = $product->name.($product->reference ? " ({$product->reference})" : '');
             if ($context === 'po' && $this->{$items}[$index]['unit_price'] == 0) {
                 $this->{$items}[$index]['unit_price'] = $product->purchase_price ?? 0;
             }
@@ -764,5 +819,24 @@ class Index extends Component
         return PurchaseOrder::where('company_id', auth()->user()->company_id)
             ->whereIn('status', ['draft', 'sent', 'partially_received'])
             ->count();
+    }
+
+    private function requisitionForCompany(int $id, array $with = []): PurchaseRequisition
+    {
+        return PurchaseRequisition::where('company_id', auth()->user()->company_id)
+            ->with($with)
+            ->findOrFail($id);
+    }
+
+    private function purchaseOrderForCompany(int $id, array $with = []): PurchaseOrder
+    {
+        return PurchaseOrder::where('company_id', auth()->user()->company_id)
+            ->with($with)
+            ->findOrFail($id);
+    }
+
+    private function productForCompany(int $id): Product
+    {
+        return Product::where('company_id', auth()->user()->company_id)->findOrFail($id);
     }
 }
