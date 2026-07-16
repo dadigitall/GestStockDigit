@@ -185,6 +185,8 @@ class Index extends Component
 
     public function saveMovement()
     {
+        abort_unless(auth()->user()->can('create stock movements'), 403);
+
         $companyId = auth()->user()->company_id;
 
         $this->validate([
@@ -223,7 +225,13 @@ class Index extends Component
             // inventory can be positive or negative
             $invSigned = $this->movementType === 'inventory' ? ($qty >= 0 ? $qty : -$qty) : $qty;
 
-            $newQty = $isNegative ? max(0, $oldQty - $qty) : $oldQty + $invSigned;
+            // Un transfert inter-magasins ne modifie PAS le stock global (les pivots
+            // source/destination se compensent) ; seuls les autres types l'affectent.
+            if ($this->movementType === 'transfer_out') {
+                $newQty = $oldQty;
+            } else {
+                $newQty = $isNegative ? max(0, $oldQty - $qty) : $oldQty + $invSigned;
+            }
             $appliedQty = $isNegative ? -$qty : $invSigned;
 
             $product->update(['stock_quantity' => $newQty]);

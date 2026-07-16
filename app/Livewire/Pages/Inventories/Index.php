@@ -267,7 +267,8 @@ class Index extends Component
 
     public function startCounting($id)
     {
-        $inventory = Inventory::findOrFail($id);
+        abort_unless(auth()->user()->can('create inventory'), 403);
+        $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         if (! $inventory->canBeStarted()) {
             session()->flash('error', 'Cet inventaire ne peut pas être démarré.');
 
@@ -303,6 +304,7 @@ class Index extends Component
 
     public function saveCounting()
     {
+        abort_unless(auth()->user()->can('create inventory'), 403);
         DB::beginTransaction();
         try {
             foreach ($this->countedItems as $itemId => $data) {
@@ -311,7 +313,7 @@ class Index extends Component
                     continue;
                 }
 
-                $item = InventoryItem::findOrFail($itemId);
+                $item = $this->inventoryItemForCompany($itemId);
                 $theoretical = $item->theoretical_quantity;
                 $discrepancy = (float) $physical - (float) $theoretical;
                 $discrepancyValue = $discrepancy * $item->unit_cost;
@@ -326,7 +328,7 @@ class Index extends Component
                 ]);
             }
 
-            $inventory = Inventory::findOrFail($this->countingInventoryId);
+            $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($this->countingInventoryId);
             $discrepantCount = $inventory->discrepantItems()->count();
             $totalDiscrepancyValue = $inventory->items()->sum('discrepancy_value');
             $inventory->update([
@@ -413,7 +415,7 @@ class Index extends Component
 
     public function openComparison($id)
     {
-        $inventory = Inventory::findOrFail($id);
+        $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         if ($inventory->status !== 'in_progress') {
             session()->flash('error', 'Le comptage doit être en cours.');
 
@@ -451,7 +453,8 @@ class Index extends Component
 
     public function approveItem($itemId)
     {
-        $item = InventoryItem::findOrFail($itemId);
+        abort_unless(auth()->user()->can('validate inventory'), 403);
+        $item = $this->inventoryItemForCompany($itemId);
         $item->update([
             'decision' => 'approved',
             'justification' => $this->comparisonItems[$itemId]['justification'] ?? null,
@@ -463,7 +466,8 @@ class Index extends Component
 
     public function rejectItem($itemId)
     {
-        $item = InventoryItem::findOrFail($itemId);
+        abort_unless(auth()->user()->can('validate inventory'), 403);
+        $item = $this->inventoryItemForCompany($itemId);
         $item->update([
             'decision' => 'rejected',
             'justification' => $this->comparisonItems[$itemId]['justification'] ?? null,
@@ -491,7 +495,8 @@ class Index extends Component
 
     public function completeInventory($id)
     {
-        $inventory = Inventory::findOrFail($id);
+        abort_unless(auth()->user()->can('create inventory'), 403);
+        $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         $uncounted = $inventory->items()->whereNull('physical_quantity')->count();
 
         if ($uncounted > 0) {
@@ -512,7 +517,7 @@ class Index extends Component
             return;
         }
 
-        $inventory = Inventory::findOrFail($id);
+        $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         if (! $inventory->canBeValidated()) {
             session()->flash('error', 'Cet inventaire ne peut pas être validé.');
 
@@ -572,7 +577,8 @@ class Index extends Component
 
     public function cancelInventory($id)
     {
-        Inventory::findOrFail($id)->update(['status' => 'cancelled']);
+        abort_unless(auth()->user()->can('validate inventory'), 403);
+        Inventory::forCompany(auth()->user()->company_id)->findOrFail($id)->update(['status' => 'cancelled']);
         session()->flash('message', 'Inventaire annulé.');
     }
 
@@ -722,5 +728,11 @@ class Index extends Component
         return Inventory::where('company_id', auth()->user()->company_id)
             ->where('status', 'completed')
             ->count();
+    }
+
+    private function inventoryItemForCompany($itemId): InventoryItem
+    {
+        return InventoryItem::whereHas('inventory', fn ($q) => $q->where('company_id', auth()->user()->company_id))
+            ->findOrFail($itemId);
     }
 }
