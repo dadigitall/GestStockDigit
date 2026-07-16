@@ -141,6 +141,8 @@ class Index extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()->can('view reports'), 403);
+
         $this->stores = Store::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)->pluck('name', 'id')->toArray();
 

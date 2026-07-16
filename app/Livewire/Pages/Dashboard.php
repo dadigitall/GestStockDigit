@@ -38,6 +38,9 @@ class Dashboard extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()->can('view dashboard'), 403);
+
+        $canViewMargins = auth()->user()->can('view margins');
         $companyId = auth()->user()->company_id;
         $today = now()->startOfDay();
         $monthStart = now()->startOfMonth();
@@ -144,11 +147,11 @@ class Dashboard extends Component
             'avg_basket' => $avgBasket,
             'stock_value' => $stockValue,
             'total_products' => $totalProducts,
-            'gross_profit' => $grossProfit,
-            'margin_rate' => $marginRate,
+            'gross_profit' => $canViewMargins ? $grossProfit : null,
+            'margin_rate' => $canViewMargins ? $marginRate : null,
             'unpaid_invoices' => $unpaidInvoices,
             'overdue_invoices' => $overdueInvoices,
-            'supplier_debts' => $supplierDebts,
+            'supplier_debts' => $canViewMargins ? $supplierDebts : null,
             'pending_orders' => $pendingOrders,
             'return_rate' => $returnRate,
             'out_of_stock_count' => $outOfStockCount,
@@ -265,7 +268,7 @@ class Dashboard extends Component
         if ($overdueInvoices > 0) {
             $this->alerts[] = ['type' => 'danger', 'message' => number_format($overdueInvoices, 0, ',', ' ').' F de factures en retard.'];
         }
-        if ($supplierDebts > 0) {
+        if ($canViewMargins && $supplierDebts > 0) {
             $this->alerts[] = ['type' => 'info', 'message' => number_format($supplierDebts, 0, ',', ' ').' F de dettes fournisseurs.'];
         }
         if ($pendingOrders > 0) {

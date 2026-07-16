@@ -36,11 +36,13 @@
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">CA Ce mois</p>
             <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($stats['ca_month'], 0, ',', ' ') }} F</p>
         </div>
+        @can('view margins')
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Bénéfice brut</p>
             <p class="text-xl font-bold text-green-600 dark:text-green-400 mt-1">{{ number_format($stats['gross_profit'], 0, ',', ' ') }} F</p>
             <p class="text-[10px] text-gray-400">Marge {{ $stats['margin_rate'] }}%</p>
         </div>
+        @endcan
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ventes (mois)</p>
             <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ $stats['total_sales'] }}</p>
@@ -67,10 +69,12 @@
                 <p class="text-[10px] text-red-500">dont {{ number_format($stats['overdue_invoices'], 0, ',', ' ') }} F en retard</p>
             @endif
         </div>
+        @can('view margins')
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dettes fournisseurs</p>
             <p class="text-lg font-bold text-amber-600 dark:text-amber-400 mt-1">{{ number_format($stats['supplier_debts'], 0, ',', ' ') }} F</p>
         </div>
+        @endcan
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Commandes en attente</p>
             <p class="text-lg font-bold text-gray-900 dark:text-white mt-1">{{ $stats['pending_orders'] }}</p>

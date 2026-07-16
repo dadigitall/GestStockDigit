@@ -170,6 +170,8 @@ class ExportController extends Controller
 
     public function download(string $type, string $format)
     {
+        abort_unless(auth()->user()->can('export data'), 403);
+
         if (! in_array($format, ['csv', 'xls'])) {
             abort(400, 'Format non supporté');
         }

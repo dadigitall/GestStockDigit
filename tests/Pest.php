@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Company;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /*
@@ -44,7 +48,23 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Crée un utilisateur (avec entreprise) doté des permissions données.
+ */
+function userWithPermissions(array $permissions = [], array $attributes = []): User
 {
-    // ..
+    $company = Company::factory()->create();
+    $user = User::factory()->create(array_merge(['company_id' => $company->id], $attributes));
+
+    foreach ($permissions as $permission) {
+        Permission::findOrCreate($permission, 'web');
+    }
+
+    if ($permissions) {
+        $user->givePermissionTo($permissions);
+    }
+
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user;
 }
