@@ -239,6 +239,59 @@ class Index extends Component
         $this->total = max(0, $this->total);
     }
 
+    /**
+     * Recalcule le panier côté serveur à partir des données produit faisant foi
+     * (prix, TVA), en ignorant les montants envoyés par le client (anti-tampering).
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: float, 2: float, 3: float, 4: float}
+     */
+    private function recalculateCartServerSide(): array
+    {
+        $companyId = auth()->user()->company_id;
+        $storeId = auth()->user()->store_id;
+        $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
+
+        $lines = [];
+        $subtotal = 0.0;
+        $taxAmount = 0.0;
+
+        foreach ($this->cart as $item) {
+            $product = Product::where('company_id', $companyId)->find($item['id'] ?? null);
+            $qty = (float) ($item['qty'] ?? 0);
+            if (! $product || $qty <= 0) {
+                continue;
+            }
+
+            $price = (float) $product->getPriceForCustomer($customer, $qty, $storeId);
+            $lineSubtotal = $qty * $price;
+            $taxRate = (float) $product->tax_rate;
+
+            $subtotal += $lineSubtotal;
+            $taxAmount += $lineSubtotal * ($taxRate / 100);
+
+            $lines[] = [
+                'product' => $product,
+                'name' => $product->name,
+                'reference' => $product->reference,
+                'qty' => $qty,
+                'price' => $price,
+                'tax_rate' => $taxRate,
+                'subtotal' => $lineSubtotal,
+            ];
+        }
+
+        $discount = max(0, min((float) $this->discount, $subtotal + $taxAmount));
+        $company = auth()->user()->company;
+        if ($company && $company->discount_max_rate > 0) {
+            $maxDiscount = ($subtotal + $taxAmount) * ($company->discount_max_rate / 100);
+            $discount = min($discount, $maxDiscount);
+        }
+
+        $total = max(0, $subtotal + $taxAmount - $discount);
+
+        return [$lines, $subtotal, $taxAmount, $discount, $total];
+    }
+
     public function updatedDiscount()
     {
         $this->discount = max(0, min((float) $this->discount, $this->subtotal + $this->taxAmount));
@@ -321,8 +374,21 @@ class Index extends Component
             'paidAmount' => 'required|numeric|min:0',
             'paymentMethod' => 'required|string',
             'customerId' => ['nullable', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'cart' => 'required|array|min:1',
             'cart.*.id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
+            'cart.*.qty' => ['required', 'numeric', 'gt:0'],
         ]);
+
+        // Anti-tampering : les montants (prix, TVA, remise, total) sont recalculés
+        // côté serveur à partir des données produit faisant foi. On ignore tout
+        // montant envoyé par le client.
+        [$lines, $this->subtotal, $this->taxAmount, $this->discount, $this->total] = $this->recalculateCartServerSide();
+
+        if (empty($lines)) {
+            session()->flash('error', 'Le panier est vide ou invalide.');
+
+            return;
+        }
 
         $effectivePaid = (float) $this->paidAmount + (float) $this->secondaryAmount;
 
@@ -404,12 +470,12 @@ class Index extends Component
                 'sold_at' => now(),
             ]);
 
-            foreach ($this->cart as $item) {
-                $product = Product::where('company_id', $companyId)->find($item['id']);
+            foreach ($lines as $item) {
+                $product = $item['product'];
 
                 SaleItem::create([
                     'sale_id' => $sale->id,
-                    'product_id' => $item['id'],
+                    'product_id' => $product->id,
                     'product_name' => $item['name'],
                     'product_reference' => $item['reference'],
                     'unit' => $product?->unit_sale ?? 'piece',

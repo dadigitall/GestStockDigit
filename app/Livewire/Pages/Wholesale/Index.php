@@ -12,6 +12,7 @@ use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Index extends Component
@@ -102,7 +103,7 @@ class Index extends Component
     public function updatedCustomerId()
     {
         if ($this->customerId) {
-            $customer = Customer::find($this->customerId);
+            $customer = $this->customerForCompany($this->customerId);
             $this->commercialTerms = $customer?->commercial_terms ?? '';
         } else {
             $this->commercialTerms = '';
@@ -112,10 +113,10 @@ class Index extends Component
 
     public function repriceCart()
     {
-        $customer = $this->customerId ? Customer::find($this->customerId) : null;
+        $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
 
         $this->cart = collect($this->cart)->map(function ($item) use ($customer) {
-            $product = Product::find($item['id']);
+            $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
             if ($product) {
                 $price = $product->getPriceForCustomer($customer, $item['qty'], auth()->user()->store_id);
                 $item['price'] = $price;
@@ -176,7 +177,7 @@ class Index extends Component
                             return $item;
                         }
                     }
-                    $customer = $this->customerId ? Customer::find($this->customerId) : null;
+                    $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
                     $item['price'] = $product->getPriceForCustomer($customer, $newQty, auth()->user()->store_id);
                     $item['qty'] = $newQty;
                     $item['subtotal'] = $newQty * $item['price'];
@@ -185,7 +186,7 @@ class Index extends Component
                 return $item;
             })->toArray();
         } else {
-            $customer = $this->customerId ? Customer::find($this->customerId) : null;
+            $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
             $price = $product->getPriceForCustomer($customer, 1, auth()->user()->store_id);
 
             $this->cart[] = [
@@ -214,7 +215,7 @@ class Index extends Component
             return;
         }
 
-        $product = Product::find($item['id']);
+        $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
         $oldQty = $item['qty'];
         $qty = max(0, (int) $qty);
 
@@ -240,7 +241,7 @@ class Index extends Component
                 $product->increment('reserved_stock', $product->convertToPurchaseQuantity($qty));
             }
             $item['qty'] = $qty;
-            $customer = $this->customerId ? Customer::find($this->customerId) : null;
+            $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
             $price = $product?->getPriceForCustomer($customer, $qty, auth()->user()->store_id) ?? $item['price'];
             $item['price'] = $price;
             $item['subtotal'] = $qty * $price;
@@ -252,7 +253,7 @@ class Index extends Component
     {
         $item = $this->cart[$index] ?? null;
         if ($item) {
-            $product = Product::find($item['id']);
+            $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
             if ($product && $product->is_stockable) {
                 $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
             }
@@ -270,6 +271,68 @@ class Index extends Component
         });
         $this->total = $this->subtotal + $this->taxAmount - $this->discount;
         $this->total = max(0, $this->total);
+    }
+
+    private function customerForCompany(int|string|null $id): ?Customer
+    {
+        if (! $id) {
+            return null;
+        }
+
+        return Customer::where('company_id', auth()->user()->company_id)->find($id);
+    }
+
+    /**
+     * Recalcule le panier côté serveur à partir des données produit faisant foi
+     * (prix, TVA), en ignorant les montants envoyés par le client (anti-tampering).
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: float, 2: float, 3: float, 4: float}
+     */
+    private function recalculateCartServerSide(): array
+    {
+        $companyId = auth()->user()->company_id;
+        $storeId = auth()->user()->store_id;
+        $customer = $this->customerId ? $this->customerForCompany($this->customerId) : null;
+
+        $lines = [];
+        $subtotal = 0.0;
+        $taxAmount = 0.0;
+
+        foreach ($this->cart as $item) {
+            $product = Product::where('company_id', $companyId)->find($item['id'] ?? null);
+            $qty = (float) ($item['qty'] ?? 0);
+            if (! $product || $qty <= 0) {
+                continue;
+            }
+
+            $price = (float) $product->getPriceForCustomer($customer, $qty, $storeId);
+            $lineSubtotal = $qty * $price;
+            $taxRate = (float) $product->tax_rate;
+
+            $subtotal += $lineSubtotal;
+            $taxAmount += $lineSubtotal * ($taxRate / 100);
+
+            $lines[] = [
+                'product' => $product,
+                'name' => $product->name,
+                'reference' => $product->reference,
+                'qty' => $qty,
+                'price' => $price,
+                'tax_rate' => $taxRate,
+                'subtotal' => $lineSubtotal,
+            ];
+        }
+
+        $discount = max(0, min((float) $this->discount, $subtotal + $taxAmount));
+        $company = auth()->user()->company;
+        if ($company && $company->discount_max_rate > 0) {
+            $maxDiscount = ($subtotal + $taxAmount) * ($company->discount_max_rate / 100);
+            $discount = min($discount, $maxDiscount);
+        }
+
+        $total = max(0, $subtotal + $taxAmount - $discount);
+
+        return [$lines, $subtotal, $taxAmount, $discount, $total];
     }
 
     public function updatedDiscount()
@@ -335,10 +398,25 @@ class Index extends Component
 
     public function confirmSale()
     {
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
             'paidAmount' => 'required|numeric|min:0',
             'paymentMethod' => 'required|string',
+            'customerId' => ['nullable', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'cart' => 'required|array|min:1',
+            'cart.*.id' => ['required', Rule::exists('products', 'id')->where('company_id', $companyId)],
+            'cart.*.qty' => ['required', 'numeric', 'gt:0'],
         ]);
+
+        // Anti-tampering : montants recalculés côté serveur (voir POS).
+        [$lines, $this->subtotal, $this->taxAmount, $this->discount, $this->total] = $this->recalculateCartServerSide();
+
+        if (empty($lines)) {
+            session()->flash('error', 'Le panier est vide ou invalide.');
+
+            return;
+        }
 
         $effectivePaid = (float) $this->paidAmount + (float) $this->secondaryAmount;
 
@@ -348,7 +426,7 @@ class Index extends Component
         }
 
         if ($this->paymentMethod === 'credit' && $this->customerId) {
-            $customer = Customer::find($this->customerId);
+            $customer = $this->customerForCompany($this->customerId);
             if ($customer && $customer->wouldExceedCredit($this->total - $effectivePaid)) {
                 session()->flash('error', 'Ce client a atteint son plafond de crédit.');
 
@@ -364,7 +442,7 @@ class Index extends Component
             $walletAmount += (float) $this->secondaryAmount;
         }
         if ($walletAmount > 0 && $this->customerId) {
-            $customer = Customer::find($this->customerId);
+            $customer = $this->customerForCompany($this->customerId);
             if (! $customer || $customer->balance < $walletAmount) {
                 session()->flash('error', 'Solde portefeuille insuffisant.');
 
@@ -413,12 +491,12 @@ class Index extends Component
                 'commercial_terms' => $this->commercialTerms ?: null,
             ]);
 
-            foreach ($this->cart as $item) {
-                $product = Product::find($item['id']);
+            foreach ($lines as $item) {
+                $product = $item['product'];
 
                 SaleItem::create([
                     'sale_id' => $sale->id,
-                    'product_id' => $item['id'],
+                    'product_id' => $product->id,
                     'product_name' => $item['name'],
                     'product_reference' => $item['reference'],
                     'unit' => $product?->unit_sale ?? 'piece',
@@ -452,14 +530,14 @@ class Index extends Component
             }
 
             if ($this->paymentMethod === 'wallet' && $this->customerId && $primaryPaid > 0) {
-                Customer::find($this->customerId)->decrement('balance', $primaryPaid);
+                $this->customerForCompany($this->customerId)->decrement('balance', $primaryPaid);
             }
             if ($this->secondaryPaymentMethod === 'wallet' && $this->customerId && $secondaryPaid > 0) {
-                Customer::find($this->customerId)->decrement('balance', $secondaryPaid);
+                $this->customerForCompany($this->customerId)->decrement('balance', $secondaryPaid);
             }
 
             if ($this->paymentMethod === 'credit' && $this->customerId) {
-                $customer = Customer::find($this->customerId);
+                $customer = $this->customerForCompany($this->customerId);
                 if ($customer) {
                     $customer->increment('balance', $this->total - $effectivePaid);
                 }
@@ -481,7 +559,7 @@ class Index extends Component
             }
 
             foreach ($this->cart as $item) {
-                $product = Product::find($item['id']);
+                $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
                 if ($product && $product->is_stockable) {
                     $stockQty = $product->convertToPurchaseQuantity($item['qty']);
                     $product->decrement('reserved_stock', $stockQty);
@@ -501,7 +579,7 @@ class Index extends Component
         } catch (\Exception $e) {
             DB::rollBack();
             foreach ($this->cart as $item) {
-                $product = Product::find($item['id']);
+                $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
                 if ($product && $product->is_stockable) {
                     $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
                 }
@@ -513,7 +591,7 @@ class Index extends Component
     public function newSale()
     {
         foreach ($this->cart as $item) {
-            $product = Product::find($item['id']);
+            $product = Product::where('company_id', auth()->user()->company_id)->find($item['id']);
             if ($product && $product->is_stockable) {
                 $product->decrement('reserved_stock', $product->convertToPurchaseQuantity($item['qty']));
             }
