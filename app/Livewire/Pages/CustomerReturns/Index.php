@@ -9,9 +9,11 @@ use App\Models\CustomerReturnItem;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Product;
+use App\Models\ProductStore;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -162,15 +164,17 @@ class Index extends Component
 
     public function save()
     {
+        abort_unless(auth()->user()->can('create returns'), 403);
+
+        $companyId = auth()->user()->company_id;
+
         $this->validate([
-            'customerId' => 'required|exists:customers,id',
+            'customerId' => ['required', Rule::exists('customers', 'id')->where('company_id', $companyId)],
             'returnType' => 'required|in:total,partial,exchange',
             'reason' => 'required|string|max:50',
             'refundMethod' => 'required|string',
             'cart' => 'required|array|min:1',
         ]);
-
-        $companyId = auth()->user()->company_id;
         $storeId = auth()->user()->store_id ?? auth()->user()->stores->first()?->id;
 
         DB::transaction(function () use ($companyId, $storeId) {
@@ -214,18 +218,15 @@ class Index extends Component
                     'refund_amount' => $lineTotal,
                 ]);
 
-                // Restock
-                if ($item['restock'] ?? true) {
-                    $pivot = DB::table('product_store')
-                        ->where('product_id', $item['id'])
-                        ->where('store_id', $storeId)
-                        ->first();
+                // Restock : incrémente le stock GLOBAL et le pivot magasin (cohérence).
+                if (($item['restock'] ?? true) && $product) {
+                    $stockBefore = $product->stock_quantity;
+                    $product->increment('stock_quantity', $item['return_qty']);
 
-                    if ($pivot) {
-                        DB::table('product_store')
-                            ->where('id', $pivot->id)
-                            ->increment('stock_quantity', $item['return_qty']);
-                    }
+                    ProductStore::firstOrCreate(
+                        ['product_id' => $product->id, 'store_id' => $storeId],
+                        ['stock_quantity' => 0]
+                    )->increment('stock_quantity', $item['return_qty']);
 
                     StockMovement::create([
                         'company_id' => $companyId,
@@ -234,11 +235,12 @@ class Index extends Component
                         'user_id' => auth()->id(),
                         'type' => 'return_in',
                         'quantity' => $item['return_qty'],
-                        'unit_price' => $item['price'],
-                        'total' => $lineTotal,
-                        'reference' => $return->reference,
+                        'stock_before' => $stockBefore,
+                        'stock_after' => $stockBefore + $item['return_qty'],
+                        'unit_cost' => $purchasePrice,
+                        'reference_type' => 'customer_return',
+                        'reference_id' => $return->id,
                         'notes' => 'Retour client: '.$this->reason,
-                        'movement_date' => now(),
                     ]);
                 }
 
