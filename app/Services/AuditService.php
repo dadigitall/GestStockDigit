@@ -4,31 +4,45 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 class AuditService
 {
-    public function log(array $data): AuditLog
+    /**
+     * Journalise un événement d'audit. L'audit ne doit JAMAIS casser un flux
+     * métier : toute erreur est capturée et loguée, la méthode renvoie null.
+     */
+    public function log(array $data): ?AuditLog
     {
         $user = auth()->user();
 
-        return AuditLog::create([
-            'company_id' => $data['company_id'] ?? $user?->company_id ?? throw new \RuntimeException('company_id requis'),
-            'user_id' => $data['user_id'] ?? $user?->id,
-            'user_name' => $data['user_name'] ?? $user?->name,
-            'action' => $data['action'],
-            'module' => $data['module'],
-            'entity_type' => $data['entity_type'] ?? null,
-            'entity_id' => $data['entity_id'] ?? null,
-            'old_values' => isset($data['old_values']) ? $this->sanitize($data['old_values']) : null,
-            'new_values' => isset($data['new_values']) ? $this->sanitize($data['new_values']) : null,
-            'ip_address' => $data['ip_address'] ?? request()->ip(),
-            'user_agent' => $data['user_agent'] ?? request()->userAgent(),
-            'result' => $data['result'] ?? 'success',
-            'reason' => $data['reason'] ?? null,
-        ]);
+        try {
+            return AuditLog::create([
+                'company_id' => $data['company_id'] ?? $user?->company_id,
+                'user_id' => $data['user_id'] ?? $user?->id,
+                'user_name' => $data['user_name'] ?? $user?->name,
+                'action' => $data['action'],
+                'module' => $data['module'],
+                'entity_type' => $data['entity_type'] ?? null,
+                'entity_id' => $data['entity_id'] ?? null,
+                'old_values' => isset($data['old_values']) ? $this->sanitize($data['old_values']) : null,
+                'new_values' => isset($data['new_values']) ? $this->sanitize($data['new_values']) : null,
+                'ip_address' => $data['ip_address'] ?? request()->ip(),
+                'user_agent' => $data['user_agent'] ?? request()->userAgent(),
+                'result' => $data['result'] ?? 'success',
+                'reason' => $data['reason'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Audit log échoué : '.$e->getMessage(), [
+                'action' => $data['action'] ?? null,
+                'module' => $data['module'] ?? null,
+            ]);
+
+            return null;
+        }
     }
 
-    public function logModelEvent(string $action, Model $model, ?array $oldValues = null, ?array $newValues = null, ?string $reason = null): AuditLog
+    public function logModelEvent(string $action, Model $model, ?array $oldValues = null, ?array $newValues = null, ?string $reason = null): ?AuditLog
     {
         $module = $this->guessModule($model);
         $user = auth()->user();
@@ -45,12 +59,12 @@ class AuditService
         ]);
     }
 
-    public function logAuthEvent(string $action, $user = null, ?string $reason = null): AuditLog
+    public function logAuthEvent(string $action, $user = null, ?string $reason = null): ?AuditLog
     {
         $user ??= auth()->user();
 
         return $this->log([
-            'company_id' => $user?->company_id ?? 0,
+            'company_id' => $user?->company_id,
             'user_id' => $user?->id,
             'user_name' => $user?->name ?? 'Inconnu',
             'action' => $action,
