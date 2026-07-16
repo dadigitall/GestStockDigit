@@ -225,6 +225,12 @@ class Index extends Component
 
         $register = $this->registerForCompany($this->openRegisterId);
 
+        if ($register->status === 'open') {
+            session()->flash('error', 'Cette caisse est déjà ouverte.');
+
+            return;
+        }
+
         $requireClosure = app(SettingsService::class)->isEnabled('require_daily_closure');
         if ($requireClosure) {
             $lastClosed = CashRegister::where('store_id', $register->store_id)
@@ -270,9 +276,12 @@ class Index extends Component
         $this->showMovementModal = true;
     }
 
-    public function updatedMovementType()
+    /**
+     * Direction (in/out) déterminée par le type de mouvement — source de vérité serveur.
+     */
+    private function directionForType(string $type): ?string
     {
-        $directions = [
+        return [
             'cash_sale' => 'in',
             'customer_payment' => 'in',
             'customer_refund' => 'out',
@@ -281,13 +290,22 @@ class Index extends Component
             'owner_withdrawal' => 'out',
             'bank_deposit' => 'out',
             'correction' => 'in',
-        ];
+        ][$type] ?? null;
+    }
 
-        $this->movementDirection = $directions[$this->movementType] ?? 'in';
+    public function updatedMovementType()
+    {
+        $this->movementDirection = $this->directionForType($this->movementType) ?? 'in';
     }
 
     public function addMovement()
     {
+        if (! auth()->user()->can('manage cash register')) {
+            session()->flash('error', 'Vous n\'avez pas les droits pour ajouter un mouvement.');
+
+            return;
+        }
+
         $this->validate([
             'movementType' => 'required|string',
             'movementAmount' => 'required|numeric|min:1',
@@ -295,12 +313,27 @@ class Index extends Component
             'movementPaymentMethod' => 'required|string',
         ]);
 
+        // La direction est dérivée du type côté serveur (ne jamais faire confiance
+        // à movementDirection envoyé par le client).
+        $direction = $this->directionForType($this->movementType);
+        if (! $direction) {
+            session()->flash('error', 'Type de mouvement invalide.');
+
+            return;
+        }
+
         $register = $this->registerForCompany($this->movementRegisterId);
+
+        if ($register->status !== 'open') {
+            session()->flash('error', 'La caisse doit être ouverte pour ajouter un mouvement.');
+
+            return;
+        }
 
         $register->addMovement([
             'user_id' => auth()->id(),
             'type' => $this->movementType,
-            'direction' => $this->movementDirection,
+            'direction' => $direction,
             'amount' => $this->movementAmount,
             'payment_method' => $this->movementPaymentMethod,
             'description' => $this->movementDescription,
@@ -339,6 +372,13 @@ class Index extends Component
         ]);
 
         $register = $this->registerForCompany($this->closeRegisterId);
+
+        if ($register->status !== 'open') {
+            session()->flash('error', 'Cette caisse n\'est pas ouverte.');
+
+            return;
+        }
+
         $register->close($this->countedAmount, $this->closingNote, $this->cashierSignature, auth()->id());
 
         $this->showCloseModal = false;

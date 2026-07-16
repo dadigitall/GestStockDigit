@@ -74,6 +74,11 @@ class CashRegister extends Model
 
     public function open(float $initialBalance, int $userId): void
     {
+        // Empêche l'écrasement d'un shift en cours (double-clic, requête concurrente).
+        if ($this->status === 'open') {
+            throw new \RuntimeException('Cette caisse est déjà ouverte.');
+        }
+
         $this->update([
             'status' => 'open',
             'initial_balance' => $initialBalance,
@@ -111,6 +116,11 @@ class CashRegister extends Model
 
     public function close(float $countedAmount, ?string $note, ?string $signature, int $userId): void
     {
+        // On ne ferme qu'une caisse ouverte (empêche de falsifier a posteriori un écart validé).
+        if ($this->status !== 'open') {
+            throw new \RuntimeException('Cette caisse n\'est pas ouverte.');
+        }
+
         $difference = $countedAmount - $this->expected_balance;
 
         $this->update([
@@ -153,13 +163,19 @@ class CashRegister extends Model
             'movement_date' => $data['movement_date'] ?? now(),
         ]);
 
+        $paymentMethod = $data['payment_method'] ?? 'cash';
         $balanceChange = $data['direction'] === 'in' ? $data['amount'] : -$data['amount'];
         $this->increment('current_balance', $balanceChange);
 
-        if ($data['direction'] === 'in') {
-            $this->increment('expected_balance', $data['amount']);
-        } else {
-            $this->decrement('expected_balance', $data['amount']);
+        // Seuls les mouvements en ESPÈCES affectent le fond de caisse physique attendu.
+        // Un paiement mobile money / carte ne met pas de cash dans le tiroir : l'inclure
+        // faussait systématiquement l'écart à la fermeture.
+        if ($paymentMethod === 'cash') {
+            if ($data['direction'] === 'in') {
+                $this->increment('expected_balance', $data['amount']);
+            } else {
+                $this->decrement('expected_balance', $data['amount']);
+            }
         }
 
         return $movement;
