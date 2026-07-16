@@ -5,6 +5,7 @@ namespace App\Livewire\Pages\Purchases;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\Product;
+use App\Models\ProductStore;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseRequisition;
@@ -532,6 +533,8 @@ class Index extends Component
 
     public function saveReceipt()
     {
+        abort_unless(auth()->user()->can('receive purchases'), 403);
+
         $companyId = auth()->user()->company_id;
 
         $this->validate([
@@ -547,6 +550,16 @@ class Index extends Component
         try {
             $po = $this->purchaseOrderForCompany($this->receipt_purchase_order_id, ['items']);
 
+            // Idempotence : ne pas réceptionner une commande déjà soldée ou annulée.
+            if (in_array($po->status, ['received', 'cancelled'])) {
+                DB::rollBack();
+                session()->flash('error', 'Cette commande est déjà entièrement réceptionnée ou annulée.');
+
+                return;
+            }
+
+            $receivedValue = 0; // valeur réellement reçue lors de cette réception
+
             $receipt = GoodsReceipt::create([
                 'company_id' => $companyId,
                 'purchase_order_id' => $po->id,
@@ -559,31 +572,54 @@ class Index extends Component
             ]);
 
             foreach ($this->receipt_items as $item) {
+                $poItemId = $item['purchase_order_item_id'] ?? null;
+
+                // Borne : quantité acceptée cumulée ne peut pas dépasser la quantité commandée.
+                $accepted = (float) $item['quantity_accepted'];
+                if ($poItemId) {
+                    $alreadyReceived = (float) GoodsReceiptItem::where('purchase_order_item_id', $poItemId)->sum('quantity_accepted');
+                    $remaining = max(0, (float) $item['quantity_ordered'] - $alreadyReceived);
+                    $accepted = min($accepted, $remaining);
+                }
+
                 GoodsReceiptItem::create([
                     'goods_receipt_id' => $receipt->id,
-                    'purchase_order_item_id' => $item['purchase_order_item_id'] ?? null,
+                    'purchase_order_item_id' => $poItemId,
                     'product_id' => $item['product_id'],
                     'quantity_ordered' => $item['quantity_ordered'],
-                    'quantity_accepted' => $item['quantity_accepted'],
+                    'quantity_accepted' => $accepted,
                     'quantity_rejected' => $item['quantity_rejected'],
                     'lot_number' => $item['lot_number'] ?? null,
                     'expiry_date' => $item['expiry_date'] ?: null,
                     'unit_cost' => $item['unit_cost'],
                 ]);
 
-                if ($item['quantity_accepted'] > 0) {
-                    $product = $this->productForCompany($item['product_id']);
+                if ($accepted > 0) {
+                    // Verrou pessimiste pour un PMP et un stock cohérents en concurrence.
+                    $product = Product::where('company_id', $companyId)
+                        ->lockForUpdate()
+                        ->findOrFail($item['product_id']);
                     $oldQty = $product->stock_quantity ?? 0;
                     $oldPmp = $product->purchase_price ?? 0;
 
-                    $product->increment('stock_quantity', $item['quantity_accepted']);
+                    $product->increment('stock_quantity', $accepted);
+
+                    // Cohérence global/pivot : incrémente aussi le stock du magasin.
+                    if ($po->store_id) {
+                        ProductStore::firstOrCreate(
+                            ['product_id' => $product->id, 'store_id' => $po->store_id],
+                            ['stock_quantity' => 0]
+                        )->increment('stock_quantity', $accepted);
+                    }
 
                     // Mise à jour du PMP (prix moyen pondéré)
-                    $newQty = $oldQty + $item['quantity_accepted'];
+                    $newQty = $oldQty + $accepted;
                     $newPmp = $newQty > 0
-                        ? (($oldPmp * $oldQty) + ($item['unit_cost'] * $item['quantity_accepted'])) / $newQty
+                        ? (($oldPmp * $oldQty) + ($item['unit_cost'] * $accepted)) / $newQty
                         : $item['unit_cost'];
                     $product->update(['purchase_price' => round($newPmp, 2)]);
+
+                    $receivedValue += $accepted * (float) $item['unit_cost'];
 
                     StockMovement::create([
                         'company_id' => $companyId,
@@ -591,13 +627,13 @@ class Index extends Component
                         'store_id' => $po->store_id,
                         'user_id' => auth()->id(),
                         'type' => 'purchase_entry',
-                        'quantity' => $item['quantity_accepted'],
+                        'quantity' => $accepted,
                         'unit' => $product->unit_sale ?? 'unit',
                         'reference_type' => GoodsReceipt::class,
                         'reference_id' => $receipt->id,
                         'notes' => 'Réception commande '.$po->reference,
                         'stock_before' => $oldQty,
-                        'stock_after' => $oldQty + $item['quantity_accepted'],
+                        'stock_after' => $oldQty + $accepted,
                     ]);
                 }
             }
@@ -612,10 +648,11 @@ class Index extends Component
                 $po->update(['status' => 'received']);
             }
 
-            // Mise à jour dette fournisseur
+            // Mise à jour dette fournisseur : uniquement la valeur RÉELLEMENT reçue
+            // lors de cette réception (évite la double dette sur réceptions multiples).
             $supplier = Supplier::where('company_id', $companyId)->find($po->supplier_id);
-            if ($supplier) {
-                $supplier->increment('balance', $po->total);
+            if ($supplier && $receivedValue > 0) {
+                $supplier->increment('balance', round($receivedValue, 2));
             }
 
             // Mise à jour statut demande d'approvisionnement
