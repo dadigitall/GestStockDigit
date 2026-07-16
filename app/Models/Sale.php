@@ -50,11 +50,13 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
-    public static function generateReference(): string
+    public static function generateReference(?int $companyId = null): string
     {
+        $companyId ??= auth()->user()?->company_id;
         $prefix = 'VENTE';
         $year = now()->format('Y');
-        $last = self::whereYear('created_at', now()->year)
+        $last = self::where('company_id', $companyId)
+            ->whereYear('created_at', now()->year)
             ->max('reference');
 
         $num = $last ? (int) substr($last, -6) + 1 : 1;
