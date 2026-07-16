@@ -92,7 +92,7 @@ class SaleController
                 $product = $products->get($item['product_id']);
                 if (! $product) {
                     throw ValidationException::withMessages([
-                        "items.*.product_id" => "Le produit #{$item['product_id']} n'existe pas dans cette compagnie.",
+                        'items.*.product_id' => "Le produit #{$item['product_id']} n'existe pas dans cette compagnie.",
                     ]);
                 }
 

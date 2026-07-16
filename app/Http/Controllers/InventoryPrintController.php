@@ -30,7 +30,7 @@ class InventoryPrintController extends Controller
 
         $callback = function () use ($inventory) {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, ['Produit', 'Référence', 'Stock théorique', 'Stock physique', 'Écart', 'Valeur écart', 'Justification', 'Décision']);
 
@@ -74,27 +74,27 @@ class InventoryPrintController extends Controller
             <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Inventaire</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
             <style>td,th{padding:4px 8px;border:1px solid #ccc;font-size:11px;} th{background:#f0f0f0;font-weight:bold;}</style></head>
             <body>
-            <h2>Inventaire ' . e($inventory->reference) . '</h2>
-            <p>' . e($companyName) . ' — ' . ($inventory->store?->name ?? 'Tous magasins') . '</p>
+            <h2>Inventaire '.e($inventory->reference).'</h2>
+            <p>'.e($companyName).' — '.($inventory->store?->name ?? 'Tous magasins').'</p>
             <table>
             <tr><th>Produit</th><th>Réf.</th><th>Théorique</th><th>Physique</th><th>Écart</th><th>Valeur</th><th>Justification</th><th>Décision</th></tr>';
 
         foreach ($inventory->items as $item) {
             $html .= '<tr>
-                <td>' . e($item->product?->name ?? $item->product_name ?? 'N/A') . '</td>
-                <td>' . e($item->product?->reference ?? '') . '</td>
-                <td>' . number_format($item->theoretical_quantity ?? 0, 2, ',', ' ') . '</td>
-                <td>' . number_format($item->physical_quantity ?? 0, 2, ',', ' ') . '</td>
-                <td>' . number_format($item->discrepancy_quantity ?? 0, 2, ',', ' ') . '</td>
-                <td>' . number_format($item->discrepancy_value ?? 0, 0, ',', ' ') . '</td>
-                <td>' . e($item->justification ?? '') . '</td>
-                <td>' . e($item->decision ?? '') . '</td>
+                <td>'.e($item->product?->name ?? $item->product_name ?? 'N/A').'</td>
+                <td>'.e($item->product?->reference ?? '').'</td>
+                <td>'.number_format($item->theoretical_quantity ?? 0, 2, ',', ' ').'</td>
+                <td>'.number_format($item->physical_quantity ?? 0, 2, ',', ' ').'</td>
+                <td>'.number_format($item->discrepancy_quantity ?? 0, 2, ',', ' ').'</td>
+                <td>'.number_format($item->discrepancy_value ?? 0, 0, ',', ' ').'</td>
+                <td>'.e($item->justification ?? '').'</td>
+                <td>'.e($item->decision ?? '').'</td>
             </tr>';
         }
 
         $html .= '</table><br>
-            <strong>Total écart quantité :</strong> ' . number_format($inventory->total_discrepancies ?? 0, 2, ',', ' ') . '<br>
-            <strong>Total écart valeur :</strong> ' . number_format($inventory->total_discrepancy_value ?? 0, 0, ',', ' ') . ' F
+            <strong>Total écart quantité :</strong> '.number_format($inventory->total_discrepancies ?? 0, 2, ',', ' ').'<br>
+            <strong>Total écart valeur :</strong> '.number_format($inventory->total_discrepancy_value ?? 0, 0, ',', ' ').' F
             </body></html>';
 
         return new StreamedResponse(function () use ($html) {
@@ -111,6 +111,7 @@ class InventoryPrintController extends Controller
         $data = compact('inventory', 'companyName');
 
         $pdf = Pdf::loadView('inventories.export-pdf', $data);
+
         return $pdf->download("inventaire_{$inventory->reference}.pdf");
     }
 }

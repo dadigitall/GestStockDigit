@@ -2,11 +2,11 @@
 
 namespace App\Livewire\Pages\Invoices;
 
+use App\Jobs\SyncInvoiceToEmecf;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Product;
-use App\Jobs\SyncInvoiceToEmecf;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -431,21 +431,24 @@ class Index extends Component
 
     public function syncToEmecf()
     {
-        if (!$this->detailId) {
+        if (! $this->detailId) {
             session()->flash('error', 'Aucune facture sélectionnée.');
+
             return;
         }
 
         $invoice = Invoice::where('company_id', auth()->user()->company_id)
             ->find($this->detailId);
 
-        if (!$invoice) {
+        if (! $invoice) {
             session()->flash('error', 'Facture introuvable.');
+
             return;
         }
 
         if ($invoice->isEmecfSynced()) {
             session()->flash('message', 'Facture déjà synchronisée avec e-MECeF.');
+
             return;
         }
 
@@ -463,7 +466,7 @@ class Index extends Component
      */
     public function checkEmecfSyncStatus(): void
     {
-        if (!$this->syncingToEmecf || !$this->detailId) {
+        if (! $this->syncingToEmecf || ! $this->detailId) {
             return;
         }
 
@@ -473,6 +476,7 @@ class Index extends Component
         if ($this->emecfPollAttempts >= self::MAX_EMECF_POLLS) {
             $this->syncingToEmecf = false;
             session()->flash('error', '⚠️ La synchronisation e-MECeF a pris plus de temps que prévu. Vérifiez les logs.');
+
             return;
         }
 
@@ -480,7 +484,7 @@ class Index extends Component
         $invoice = Invoice::where('company_id', auth()->user()->company_id)
             ->find($this->detailId);
 
-        if (!$invoice) {
+        if (! $invoice) {
             return;
         }
 

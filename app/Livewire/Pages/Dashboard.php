@@ -2,16 +2,13 @@
 
 namespace App\Livewire\Pages;
 
+use App\Models\CustomerReturn;
+use App\Models\Invoice;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\SaleItem;
-use App\Models\Invoice;
 use App\Models\Supplier;
-use App\Models\Customer;
-use App\Models\StockMovement;
-use App\Models\CustomerReturn;
-use App\Models\PurchaseOrder;
-use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -134,7 +131,7 @@ class Dashboard extends Component
             ->where('is_stockable', true)
             ->avg('stock_quantity');
         if ($avgStock && $avgStock > 0) {
-            $monthlySalesQty = SaleItem::whereHas('sale', fn($q) => $q->where('company_id', $companyId)->where('status', 'completed')->where('sold_at', '>=', $monthStart))
+            $monthlySalesQty = SaleItem::whereHas('sale', fn ($q) => $q->where('company_id', $companyId)->where('status', 'completed')->where('sold_at', '>=', $monthStart))
                 ->sum('quantity');
             $stockRotation = $avgStock > 0 ? round($monthlySalesQty / $avgStock, 1) : 0;
         }
@@ -266,16 +263,16 @@ class Dashboard extends Component
             $this->alerts[] = ['type' => 'warning', 'message' => "{$lowStockCount} produit(s) en stock bas."];
         }
         if ($overdueInvoices > 0) {
-            $this->alerts[] = ['type' => 'danger', 'message' => number_format($overdueInvoices, 0, ',', ' ') . " F de factures en retard."];
+            $this->alerts[] = ['type' => 'danger', 'message' => number_format($overdueInvoices, 0, ',', ' ').' F de factures en retard.'];
         }
         if ($supplierDebts > 0) {
-            $this->alerts[] = ['type' => 'info', 'message' => number_format($supplierDebts, 0, ',', ' ') . " F de dettes fournisseurs."];
+            $this->alerts[] = ['type' => 'info', 'message' => number_format($supplierDebts, 0, ',', ' ').' F de dettes fournisseurs.'];
         }
         if ($pendingOrders > 0) {
             $this->alerts[] = ['type' => 'info', 'message' => "{$pendingOrders} commande(s) fournisseur en attente."];
         }
         if (count($this->expiringSoon) > 0) {
-            $this->alerts[] = ['type' => 'warning', 'message' => count($this->expiringSoon) . " lot(s) proche(s) d'expiration."];
+            $this->alerts[] = ['type' => 'warning', 'message' => count($this->expiringSoon)." lot(s) proche(s) d'expiration."];
         }
     }
 

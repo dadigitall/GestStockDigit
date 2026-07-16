@@ -9,7 +9,6 @@ use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ImportService
@@ -80,13 +79,14 @@ class ImportService
     {
         $rows = [];
         $handle = fopen($filePath, 'r');
-        if (!$handle) {
+        if (! $handle) {
             throw new \RuntimeException('Impossible de lire le fichier.');
         }
 
         $headers = fgetcsv($handle);
-        if (!$headers) {
+        if (! $headers) {
             fclose($handle);
+
             return [];
         }
 
@@ -101,6 +101,7 @@ class ImportService
         }
 
         fclose($handle);
+
         return $rows;
     }
 
@@ -110,7 +111,9 @@ class ImportService
         $worksheet = $spreadsheet->getActiveSheet();
         $data = $worksheet->toArray();
 
-        if (empty($data)) return [];
+        if (empty($data)) {
+            return [];
+        }
 
         $headers = array_map('trim', array_shift($data));
         $rows = [];
@@ -124,13 +127,14 @@ class ImportService
         }
 
         $spreadsheet->disconnectWorksheets();
+
         return $rows;
     }
 
     public function validate(array $rows, string $entity, int $companyId): array
     {
         $config = $this->supportedEntities[$entity] ?? null;
-        if (!$config) {
+        if (! $config) {
             throw new \InvalidArgumentException("Entité inconnue : {$entity}");
         }
 
@@ -163,7 +167,7 @@ class ImportService
                         $product = Product::where('company_id', $companyId)
                             ->where('reference', $ref)->first();
                     }
-                    if (!$product && $barcode) {
+                    if (! $product && $barcode) {
                         $product = Product::where('company_id', $companyId)
                             ->where('barcode', $barcode)->first();
                     }
@@ -177,7 +181,9 @@ class ImportService
 
             foreach ($config['unique'] as $field) {
                 $value = $row[$field] ?? '';
-                if (empty($value)) continue;
+                if (empty($value)) {
+                    continue;
+                }
 
                 $exists = match ($entity) {
                     'products' => Product::where('company_id', $companyId)
@@ -212,9 +218,9 @@ class ImportService
 
         return [
             'total' => count($rows),
-            'valid' => count(array_filter($results, fn($r) => $r['is_valid'])),
-            'invalid' => count(array_filter($results, fn($r) => !$r['is_valid'])),
-            'duplicates' => count(array_filter($results, fn($r) => $r['is_duplicate'])),
+            'valid' => count(array_filter($results, fn ($r) => $r['is_valid'])),
+            'invalid' => count(array_filter($results, fn ($r) => ! $r['is_valid'])),
+            'duplicates' => count(array_filter($results, fn ($r) => $r['is_duplicate'])),
             'results' => $results,
         ];
     }
@@ -222,7 +228,9 @@ class ImportService
     public function import(array $validationResult, string $entity, int $companyId, ?int $userId = null): array
     {
         $config = $this->supportedEntities[$entity] ?? null;
-        if (!$config) throw new \InvalidArgumentException("Entité inconnue : {$entity}");
+        if (! $config) {
+            throw new \InvalidArgumentException("Entité inconnue : {$entity}");
+        }
 
         $imported = 0;
         $failed = 0;
@@ -231,9 +239,10 @@ class ImportService
         DB::beginTransaction();
         try {
             foreach ($validationResult['results'] as $item) {
-                if (!$item['is_valid']) {
+                if (! $item['is_valid']) {
                     $failed++;
                     $log[] = "Ligne {$item['row']}: ignorée (erreurs)";
+
                     continue;
                 }
 
@@ -254,6 +263,7 @@ class ImportService
                 } catch (\Exception $e) {
                     $log[] = "Ligne {$item['row']}: erreur - {$e->getMessage()}";
                     $failed++;
+
                     continue;
                 }
 
@@ -283,7 +293,7 @@ class ImportService
     protected function importProduct(array $data, int $companyId): bool
     {
         $categoryId = null;
-        if (!empty($data['category_name'])) {
+        if (! empty($data['category_name'])) {
             $category = Category::firstOrCreate(
                 ['company_id' => $companyId, 'name' => $data['category_name']],
                 ['slug' => str($data['category_name'])->slug()],
@@ -292,7 +302,7 @@ class ImportService
         }
 
         $supplierId = null;
-        if (!empty($data['supplier_name'])) {
+        if (! empty($data['supplier_name'])) {
             $supplier = Supplier::firstOrCreate(
                 ['company_id' => $companyId, 'name' => $data['supplier_name']],
             );
@@ -320,13 +330,13 @@ class ImportService
     protected function importCategory(array $data, int $companyId): bool
     {
         $parentId = null;
-        if (!empty($data['parent_name'])) {
+        if (! empty($data['parent_name'])) {
             $parent = Category::where('company_id', $companyId)
                 ->where('name', $data['parent_name'])->first();
             $parentId = $parent?->id;
         }
 
-        $slug = !empty($data['slug']) ? $data['slug'] : str($data['name'])->slug();
+        $slug = ! empty($data['slug']) ? $data['slug'] : str($data['name'])->slug();
 
         if (Category::where('company_id', $companyId)->where('name', $data['name'])->exists()) {
             return false;
@@ -382,23 +392,27 @@ class ImportService
 
     protected function importStock(array $data, int $companyId, ?int $productId): bool
     {
-        if (!$productId) return false;
+        if (! $productId) {
+            return false;
+        }
 
         $product = Product::find($productId);
-        if (!$product) return false;
+        if (! $product) {
+            return false;
+        }
 
         $quantity = floatval($data['quantity'] ?? 0);
         $product->increment('stock_quantity', $quantity);
 
-        if (!empty($data['unit_cost'])) {
+        if (! empty($data['unit_cost'])) {
             $product->update(['purchase_price' => floatval($data['unit_cost'])]);
         }
 
-        if (!empty($data['lot_number']) || !empty($data['expiry_date'])) {
+        if (! empty($data['lot_number']) || ! empty($data['expiry_date'])) {
             $product->lots()->create([
                 'company_id' => $companyId,
-                'lot_number' => $data['lot_number'] ?? 'LOT-' . now()->format('Ymd'),
-                'expiry_date' => !empty($data['expiry_date']) ? $data['expiry_date'] : null,
+                'lot_number' => $data['lot_number'] ?? 'LOT-'.now()->format('Ymd'),
+                'expiry_date' => ! empty($data['expiry_date']) ? $data['expiry_date'] : null,
                 'initial_quantity' => $quantity,
                 'remaining_quantity' => $quantity,
             ]);
@@ -409,7 +423,9 @@ class ImportService
 
     protected function importPrices(array $data, int $companyId, ?int $productId): bool
     {
-        if (!$productId) return false;
+        if (! $productId) {
+            return false;
+        }
 
         $update = [];
         if (isset($data['sale_price']) && $data['sale_price'] !== '') {
@@ -425,7 +441,7 @@ class ImportService
             $update['purchase_price'] = floatval($data['purchase_price']);
         }
 
-        if (!empty($update)) {
+        if (! empty($update)) {
             Product::where('id', $productId)->update($update);
         }
 
@@ -449,7 +465,7 @@ class ImportService
             'is_active' => filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN),
         ]);
 
-        if (!empty($data['role'])) {
+        if (! empty($data['role'])) {
             $user = User::where('email', $data['email'])->first();
             $user?->assignRole($data['role']);
         }
@@ -460,7 +476,10 @@ class ImportService
     public function getTemplateHeaders(string $entity): array
     {
         $config = $this->supportedEntities[$entity] ?? null;
-        if (!$config) throw new \InvalidArgumentException("Entité inconnue : {$entity}");
+        if (! $config) {
+            throw new \InvalidArgumentException("Entité inconnue : {$entity}");
+        }
+
         return $config['fields'];
     }
 
@@ -468,7 +487,7 @@ class ImportService
     {
         $headers = $this->getTemplateHeaders($entity);
         $output = fopen('php://temp', 'w+');
-        fputs($output, "\xEF\xBB\xBF");
+        fwrite($output, "\xEF\xBB\xBF");
         fputcsv($output, $headers);
 
         $sample = $this->getSampleRow($entity);

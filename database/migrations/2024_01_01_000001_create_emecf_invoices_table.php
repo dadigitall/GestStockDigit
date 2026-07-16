@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('client_name')->nullable(); // Nom du client
             $table->string('client_contact')->nullable(); // Contact du client
             $table->text('client_address')->nullable(); // Adresse du client
-            
+
             // Champs de calcul des taxes
             $table->decimal('ta', 15, 2)->default(0); // Valeur groupe A
             $table->decimal('tb', 15, 2)->default(0); // Valeur groupe B
@@ -43,7 +43,7 @@ return new class extends Migration
             $table->decimal('aib_amount', 15, 2)->default(0); // Montant AIB
             $table->decimal('ts', 15, 2)->default(0); // Montant impôt spécifique
             $table->decimal('total', 15, 2)->default(0); // Montant total
-            
+
             // Champs de finalisation
             $table->string('status')->default('pending')->comment('Possible values: pending, confirmed, cancelled, error');
             $table->string('code_mec_ef_dgi', 29)->nullable(); // Code MECeF/DGI
@@ -51,16 +51,16 @@ return new class extends Migration
             $table->string('date_time', 19)->nullable(); // Date/heure facture
             $table->string('counters')->nullable(); // Compteurs
             $table->string('nim', 10)->nullable(); // NIM e-MCF
-            
+
             // Gestion des erreurs
             $table->string('error_code')->nullable();
             $table->text('error_desc')->nullable();
-            
+
             // Timestamps
             $table->timestamp('submitted_at')->nullable(); // Date de soumission
             $table->timestamp('finalized_at')->nullable(); // Date de finalisation
             $table->timestamps();
-            
+
             // Index
             $table->index('uid');
             $table->index('ifu');

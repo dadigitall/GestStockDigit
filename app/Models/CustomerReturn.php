@@ -70,6 +70,7 @@ class CustomerReturn extends Model
     {
         return $this->items->sum(function ($item) {
             $purchasePrice = $item->product?->purchase_price ?? 0;
+
             return ($item->unit_price - $purchasePrice) * $item->quantity;
         });
     }

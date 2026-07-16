@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('name'); // Type de paiement (ESPECES, VIREMENT, etc.)
             $table->integer('amount'); // Montant
             $table->timestamps();
-            
+
             // Index
             $table->index('emecf_invoice_id');
             $table->index('name');

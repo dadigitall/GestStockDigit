@@ -18,9 +18,9 @@ return new class extends Migration
             $table->timestamp('emecf_sent_at')->nullable()->after('emecf_status');
 
             $table->foreign('emecf_invoice_id')
-                  ->references('id')
-                  ->on('emecf_invoices')
-                  ->nullOnDelete();
+                ->references('id')
+                ->on('emecf_invoices')
+                ->nullOnDelete();
         });
     }
 

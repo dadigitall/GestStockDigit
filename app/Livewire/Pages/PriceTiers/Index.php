@@ -8,7 +8,6 @@ use App\Models\CustomerCategory;
 use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\Store;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -202,7 +201,7 @@ class Index extends Component
     public function toggleActive(int $id)
     {
         $tier = PriceTier::findOrFail($id);
-        $tier->update(['is_active' => !$tier->is_active]);
+        $tier->update(['is_active' => ! $tier->is_active]);
         session()->flash('success', 'Palier '.($tier->is_active ? 'activé' : 'désactivé').'.');
     }
 

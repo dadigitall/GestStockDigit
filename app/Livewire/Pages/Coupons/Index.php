@@ -142,7 +142,7 @@ class Index extends Component
     public function toggleActive(int $id)
     {
         $coupon = Coupon::findOrFail($id);
-        $coupon->update(['is_active' => !$coupon->is_active]);
+        $coupon->update(['is_active' => ! $coupon->is_active]);
         session()->flash('success', 'Coupon '.($coupon->is_active ? 'activé' : 'désactivé').'.');
     }
 

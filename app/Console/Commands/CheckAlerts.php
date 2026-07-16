@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 class CheckAlerts extends Command
 {
     protected $signature = 'alerts:check {--company= : Company ID to check}';
+
     protected $description = 'Check all conditions and generate alerts';
 
     public function handle(AlertService $alertService): int

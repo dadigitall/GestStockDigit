@@ -8,6 +8,7 @@ use App\Models\BundleItem;
 use App\Models\CashMovement;
 use App\Models\CashRegister;
 use App\Models\Category;
+use App\Models\Company;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\CustomerCategory;
@@ -46,7 +47,6 @@ use App\Models\StockLoss;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Supplier;
-use App\Models\SupplierCreditNote;
 use App\Models\SupplierEvaluation;
 use App\Models\SupplierReturn;
 use App\Models\SupplierReturnItem;
@@ -61,32 +61,45 @@ use Illuminate\Support\Facades\DB;
 class DemoSeeder extends Seeder
 {
     private int $companyId;
+
     private array $storeIds = [];
+
     private array $userIds = [];
+
     private array $categoryIds = [];
+
     private array $supplierIds = [];
+
     private array $productIds = [];
+
     private array $customerIds = [];
+
     private array $unitIds = [];
 
     private ?int $catDetailId = null;
+
     private ?int $catGrosId = null;
+
     private ?int $catVipId = null;
+
     private ?int $catRevendeurId = null;
+
     private ?int $catEntrepriseId = null;
+
     private ?int $catCreditId = null;
 
     public function run(): void
     {
-        $this->companyId = \App\Models\Company::value('id');
+        $this->companyId = Company::value('id');
 
-        if (!$this->companyId) {
+        if (! $this->companyId) {
             $this->command->error('Aucune entreprise trouvée. Exécute d\'abord DatabaseSeeder.');
+
             return;
         }
 
         // Force company currency to XOF
-        \App\Models\Company::where('id', $this->companyId)->update(['currency' => 'XOF']);
+        Company::where('id', $this->companyId)->update(['currency' => 'XOF']);
 
         $this->loadExistingData();
         $this->seedStores();
@@ -187,7 +200,9 @@ class DemoSeeder extends Seeder
         ];
 
         foreach ($users as $u) {
-            if (isset($this->userIds[$u['email']])) continue;
+            if (isset($this->userIds[$u['email']])) {
+                continue;
+            }
             $user = User::factory()->create([
                 'company_id' => $this->companyId,
                 'store_id' => $this->storeIds[$u['store_code']],
@@ -195,7 +210,7 @@ class DemoSeeder extends Seeder
                 'email' => $u['email'],
                 'first_name' => $u['first_name'],
                 'last_name' => $u['last_name'],
-                'phone' => '+225 ' . fake()->unique()->numerify('## ## ## ##'),
+                'phone' => '+225 '.fake()->unique()->numerify('## ## ## ##'),
                 'password' => bcrypt('password'),
                 'is_active' => true,
             ]);
@@ -207,7 +222,9 @@ class DemoSeeder extends Seeder
     // ─── CATEGORIES ──────────────────────────
     private function seedCategories(): void
     {
-        if (!empty($this->categoryIds)) return;
+        if (! empty($this->categoryIds)) {
+            return;
+        }
 
         $cats = [
             ['name' => 'Électronique & Multimédia', 'slug' => 'electronique', 'color' => '#6366f1', 'margin_rate' => 25, 'min_margin' => 15],
@@ -229,7 +246,9 @@ class DemoSeeder extends Seeder
     // ─── SUPPLIERS ───────────────────────────
     private function seedSuppliers(): void
     {
-        if (!empty($this->supplierIds)) return;
+        if (! empty($this->supplierIds)) {
+            return;
+        }
 
         $suppliers = [
             ['name' => 'AfriTech Distribution SARL', 'type' => 'grossiste', 'contact_name' => 'M. Diallo', 'phone' => '+225 05 00 00 01', 'email' => 'contact@afritech.ci', 'address' => 'Zone Industrielle, Yopougon', 'payment_terms' => '30 jours', 'delivery_delay_days' => 5, 'currency' => 'XOF'],
@@ -249,7 +268,9 @@ class DemoSeeder extends Seeder
     private function seedUnits(): void
     {
         // UnitSeeder already creates units, this is a fallback
-        if (!empty($this->unitIds)) return;
+        if (! empty($this->unitIds)) {
+            return;
+        }
 
         $units = [
             ['name' => 'Pièce', 'slug' => 'piece', 'base_unit' => true, 'type' => 'standard'],
@@ -269,7 +290,9 @@ class DemoSeeder extends Seeder
 
     private function seedUnitConversions(): void
     {
-        if (UnitConversion::where('company_id', $this->companyId)->exists()) return;
+        if (UnitConversion::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $conversions = [
             ['from' => 'kg', 'to' => 'g', 'factor' => 1000],
@@ -295,7 +318,9 @@ class DemoSeeder extends Seeder
     // ─── PRODUCTS ─────────────────────────────
     private function seedProducts(): void
     {
-        if (!empty($this->productIds)) return;
+        if (! empty($this->productIds)) {
+            return;
+        }
 
         $products = [
             // Électronique
@@ -349,7 +374,7 @@ class DemoSeeder extends Seeder
                 'category_id' => $catId,
                 'name' => $p['name'],
                 'reference' => $p['ref'],
-                'barcode' => '200' . str_pad((string) random_int(100000, 999999), 10, '0', STR_PAD_LEFT),
+                'barcode' => '200'.str_pad((string) random_int(100000, 999999), 10, '0', STR_PAD_LEFT),
                 'supplier_id' => $supId,
                 'unit_sale' => $unitSale,
                 'unit_purchase' => in_array($unitSale, ['m', 'bouteille', 'kg']) ? $unitSale : 'carton',
@@ -367,7 +392,7 @@ class DemoSeeder extends Seeder
                 'is_stockable' => true,
                 'track_lot' => $trackLot,
                 'track_expiry' => $trackExpiry,
-                'description' => 'Produit de qualité — ' . $p['name'],
+                'description' => 'Produit de qualité — '.$p['name'],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -381,7 +406,9 @@ class DemoSeeder extends Seeder
     {
         // Skip if pivot data already exists
         $existingCount = DB::table('product_store')->count();
-        if ($existingCount > 0) return;
+        if ($existingCount > 0) {
+            return;
+        }
 
         $bps = $this->storeIds['BP-001'];
         $pvs = $this->storeIds['PV-002'];
@@ -418,7 +445,9 @@ class DemoSeeder extends Seeder
 
         foreach ($assignments as $a) {
             $pid = $this->productIds[$a['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
 
             $product = Product::find($pid);
             foreach ($a['stores'] as $sid) {
@@ -481,7 +510,9 @@ class DemoSeeder extends Seeder
     // ─── CUSTOMERS ────────────────────────────
     private function seedCustomers(): void
     {
-        if (!empty($this->customerIds)) return;
+        if (! empty($this->customerIds)) {
+            return;
+        }
 
         $customers = [
             ['name' => 'Soro Ibrahima', 'type' => 'particular', 'cat' => 'detail', 'phone' => '+225 07 01 01 01', 'credit' => 0],
@@ -510,7 +541,7 @@ class DemoSeeder extends Seeder
                 'name' => $c['name'],
                 'type' => $c['type'],
                 'phone' => $c['phone'],
-                'email' => strtolower(str_replace([' ', '(', ')'], ['.', '', ''], $c['name'])) . '@email.ci',
+                'email' => strtolower(str_replace([' ', '(', ')'], ['.', '', ''], $c['name'])).'@email.ci',
                 'address' => 'Abidjan, Côte d\'Ivoire',
                 'credit_limit' => $c['credit'],
                 'payment_terms' => $c['credit'] > 0 ? '30 jours' : 'comptant',
@@ -524,7 +555,9 @@ class DemoSeeder extends Seeder
     // ─── PRICE TIERS ──────────────────────────
     private function seedPriceTiers(): void
     {
-        if (PriceTier::where('company_id', $this->companyId)->exists()) return;
+        if (PriceTier::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $priceTiers = [
             // Remise 5% pour catégorie gros
@@ -539,7 +572,9 @@ class DemoSeeder extends Seeder
 
         foreach ($this->productIds as $ref => $pid) {
             $product = Product::find($pid);
-            if (!$product) continue;
+            if (! $product) {
+                continue;
+            }
 
             foreach ($priceTiers as $pt) {
                 $ccatId = null;
@@ -575,7 +610,9 @@ class DemoSeeder extends Seeder
     // ─── PROMOTIONS ───────────────────────────
     private function seedPromotions(): void
     {
-        if (Promotion::where('company_id', $this->companyId)->exists()) return;
+        if (Promotion::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $promo1 = Promotion::create([
             'company_id' => $this->companyId,
@@ -643,7 +680,9 @@ class DemoSeeder extends Seeder
     // ─── COUPONS ──────────────────────────────
     private function seedCoupons(): void
     {
-        if (Coupon::where('company_id', $this->companyId)->exists()) return;
+        if (Coupon::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $promos = Promotion::where('company_id', $this->companyId)->get();
 
@@ -692,7 +731,9 @@ class DemoSeeder extends Seeder
     // ─── PURCHASE REQUISITIONS ────────────────
     private function seedPurchaseRequisitions(): void
     {
-        if (PurchaseRequisition::where('company_id', $this->companyId)->exists()) return;
+        if (PurchaseRequisition::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
         $kone = $this->userIds['stock@geststock.com'] ?? $this->userIds['admin@geststock.com'];
 
         $req = PurchaseRequisition::create([
@@ -709,7 +750,9 @@ class DemoSeeder extends Seeder
         // Items: 3 products in short supply
         $shortProducts = ['CHG-001', 'CBL-001', 'HUI-001'];
         foreach ($shortProducts as $ref) {
-            if (!isset($this->productIds[$ref])) continue;
+            if (! isset($this->productIds[$ref])) {
+                continue;
+            }
             PurchaseRequisitionItem::create([
                 'purchase_requisition_id' => $req->id,
                 'product_id' => $this->productIds[$ref],
@@ -731,7 +774,9 @@ class DemoSeeder extends Seeder
 
         $otherProducts = ['SFS-001', 'PAP-001', 'CLV-001'];
         foreach ($otherProducts as $ref) {
-            if (!isset($this->productIds[$ref])) continue;
+            if (! isset($this->productIds[$ref])) {
+                continue;
+            }
             PurchaseRequisitionItem::create([
                 'purchase_requisition_id' => $req2->id,
                 'product_id' => $this->productIds[$ref],
@@ -743,7 +788,9 @@ class DemoSeeder extends Seeder
     // ─── PURCHASE ORDERS ──────────────────────
     private function seedPurchaseOrders(): void
     {
-        if (PurchaseOrder::where('company_id', $this->companyId)->exists()) return;
+        if (PurchaseOrder::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $afritech = $this->supplierIds['AfriTech Distribution SARL'];
@@ -823,7 +870,9 @@ class DemoSeeder extends Seeder
         $subtotal = 0;
         foreach ($items as $it) {
             $tid = $this->productIds[$it['ref']] ?? null;
-            if (!$tid) continue;
+            if (! $tid) {
+                continue;
+            }
             $sub = $it['qty'] * $it['price'];
             $subtotal += $sub;
             PurchaseOrderItem::create([
@@ -835,13 +884,16 @@ class DemoSeeder extends Seeder
                 'tax_rate' => 18,
             ]);
         }
+
         return $subtotal;
     }
 
     // ─── GOODS RECEIPTS ──────────────────────
     private function seedGoodsReceipts(): void
     {
-        if (GoodsReceipt::where('company_id', $this->companyId)->exists()) return;
+        if (GoodsReceipt::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $entrepot = $this->storeIds['EW-001'];
@@ -908,7 +960,9 @@ class DemoSeeder extends Seeder
     // ─── STOCK MOVEMENTS ──────────────────────
     private function seedStockMovements(): void
     {
-        if (StockMovement::where('company_id', $this->companyId)->exists()) return;
+        if (StockMovement::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -944,7 +998,9 @@ class DemoSeeder extends Seeder
         $transferProducts = ['TV-001', 'CAS-001', 'ENC-001', 'CHG-001'];
         foreach ($transferProducts as $ref) {
             $pid = $this->productIds[$ref] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
 
             // Get a unit cost from the product
             $product = Product::find($pid);
@@ -973,7 +1029,9 @@ class DemoSeeder extends Seeder
     // ─── LOCATIONS ────────────────────────────
     private function seedLocations(): void
     {
-        if (Location::whereIn('store_id', $this->storeIds)->exists()) return;
+        if (Location::whereIn('store_id', $this->storeIds)->exists()) {
+            return;
+        }
 
         $bps = $this->storeIds['BP-001'];
         $ews = $this->storeIds['EW-001'];
@@ -1016,7 +1074,9 @@ class DemoSeeder extends Seeder
     // ─── LOTS ─────────────────────────────────
     private function seedLots(): void
     {
-        if (Lot::where('company_id', $this->companyId)->exists()) return;
+        if (Lot::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $distri = $this->supplierIds['Distri Alim SA'];
         $now = now();
@@ -1029,13 +1089,15 @@ class DemoSeeder extends Seeder
 
         foreach ($lotProducts as $lp) {
             $pid = $this->productIds[$lp['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
 
             Lot::create([
                 'company_id' => $this->companyId,
                 'product_id' => $pid,
                 'supplier_id' => $distri,
-                'lot_number' => 'LOT-' . strtoupper(substr(md5(uniqid()), 0, 8)),
+                'lot_number' => 'LOT-'.strtoupper(substr(md5(uniqid()), 0, 8)),
                 'manufacturing_date' => $now->copy()->subMonths(2),
                 'expiry_date' => $now->copy()->addMonths(rand(3, 8)),
                 'initial_quantity' => $lp['qty'],
@@ -1048,7 +1110,9 @@ class DemoSeeder extends Seeder
     // ─── QUOTATIONS ───────────────────────────
     private function seedQuotations(): void
     {
-        if (Quotation::where('company_id', $this->companyId)->exists()) return;
+        if (Quotation::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -1110,7 +1174,9 @@ class DemoSeeder extends Seeder
         $subtotal = 0;
         foreach ($items as $it) {
             $pid = $this->productIds[$it['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
             $product = Product::find($pid);
             $sub = $it['qty'] * $it['price'];
             $subtotal += $sub;
@@ -1125,13 +1191,16 @@ class DemoSeeder extends Seeder
                 'subtotal' => $sub,
             ]);
         }
+
         return $subtotal;
     }
 
     // ─── CUSTOMER ORDERS ──────────────────────
     private function seedCustomerOrders(): void
     {
-        if (CustomerOrder::where('company_id', $this->companyId)->exists()) return;
+        if (CustomerOrder::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -1192,7 +1261,9 @@ class DemoSeeder extends Seeder
         $subtotal = 0;
         foreach ($items as $it) {
             $pid = $this->productIds[$it['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
             $product = Product::find($pid);
             $sub = $it['qty'] * $it['price'];
             $subtotal += $sub;
@@ -1209,13 +1280,16 @@ class DemoSeeder extends Seeder
                 'subtotal' => $sub,
             ]);
         }
+
         return $subtotal;
     }
 
     // ─── SALES ────────────────────────────────
     private function seedSales(): void
     {
-        if (Sale::where('company_id', $this->companyId)->exists()) return;
+        if (Sale::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $bpVendeur = $this->storeIds['BP-001'];
         $pvVendeur = $this->storeIds['PV-002'];
@@ -1347,7 +1421,9 @@ class DemoSeeder extends Seeder
         $total = 0;
         foreach ($items as $it) {
             $pid = $this->productIds[$it['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
             $product = Product::find($pid);
             $sub = $it['qty'] * $it['price'];
             $total += $sub;
@@ -1363,13 +1439,16 @@ class DemoSeeder extends Seeder
                 'tax_rate' => 18,
             ]);
         }
+
         return $total;
     }
 
     // ─── INVOICES ─────────────────────────────
     private function seedInvoices(): void
     {
-        if (Invoice::where('company_id', $this->companyId)->exists()) return;
+        if (Invoice::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -1381,7 +1460,7 @@ class DemoSeeder extends Seeder
                 'customer_id' => $sale->customer_id,
                 'store_id' => $sale->store_id,
                 'user_id' => $adminId,
-                'reference' => 'FAC-2026-' . str_pad($sale->id, 6, '0', STR_PAD_LEFT),
+                'reference' => 'FAC-2026-'.str_pad($sale->id, 6, '0', STR_PAD_LEFT),
                 'type' => 'invoice',
                 'status' => $sale->paid_amount >= $sale->total ? 'paid' : 'unpaid',
                 'sale_id' => $sale->id,
@@ -1415,7 +1494,9 @@ class DemoSeeder extends Seeder
     // ─── DELIVERY NOTES ───────────────────────
     private function seedDeliveryNotes(): void
     {
-        if (DeliveryNote::where('company_id', $this->companyId)->exists()) return;
+        if (DeliveryNote::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
 
@@ -1455,7 +1536,9 @@ class DemoSeeder extends Seeder
     // ─── TRANSFERS ────────────────────────────
     private function seedTransfers(): void
     {
-        if (Transfer::where('company_id', $this->companyId)->exists()) return;
+        if (Transfer::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $managerId = $this->userIds['manager@geststock.com'];
@@ -1490,7 +1573,9 @@ class DemoSeeder extends Seeder
         ];
         foreach ($tr1Items as $it) {
             $pid = $this->productIds[$it['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
             $product = Product::find($pid);
             TransferItem::create([
                 'transfer_id' => $tr1->id,
@@ -1527,7 +1612,9 @@ class DemoSeeder extends Seeder
         ];
         foreach ($tr2Items as $it) {
             $pid = $this->productIds[$it['ref']] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
             $product = Product::find($pid);
             TransferItem::create([
                 'transfer_id' => $tr2->id,
@@ -1543,7 +1630,9 @@ class DemoSeeder extends Seeder
     // ─── CUSTOMER RETURNS ─────────────────────
     private function seedCustomerReturns(): void
     {
-        if (CustomerReturn::where('company_id', $this->companyId)->exists()) return;
+        if (CustomerReturn::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -1588,7 +1677,9 @@ class DemoSeeder extends Seeder
     // ─── SUPPLIER RETURNS ─────────────────────
     private function seedSupplierReturns(): void
     {
-        if (SupplierReturn::where('company_id', $this->companyId)->exists()) return;
+        if (SupplierReturn::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $globalImport = $this->supplierIds['Global Import CI'];
@@ -1628,7 +1719,9 @@ class DemoSeeder extends Seeder
     // ─── CUSTOMER PAYMENTS ────────────────────
     private function seedCustomerPayments(): void
     {
-        if (CustomerPayment::where('company_id', $this->companyId)->exists()) return;
+        if (CustomerPayment::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $coulibalyId = $this->customerIds['Mamadou Coulibaly (Grossiste)'] ?? null;
         $sale3 = Sale::where('customer_id', $coulibalyId)->first();
@@ -1642,7 +1735,7 @@ class DemoSeeder extends Seeder
                 'amount' => $sale3->paid_amount,
                 'payment_date' => now()->subDays(4),
                 'payment_method' => 'mobile_money',
-                'reference' => 'PMT-' . strtoupper(substr(md5(uniqid()), 0, 8)),
+                'reference' => 'PMT-'.strtoupper(substr(md5(uniqid()), 0, 8)),
                 'notes' => 'Acompte 50% — vente en gros',
             ]);
 
@@ -1695,7 +1788,9 @@ class DemoSeeder extends Seeder
     // ─── INVENTORY ────────────────────────────
     private function seedInventory(): void
     {
-        if (Inventory::where('company_id', $this->companyId)->exists()) return;
+        if (Inventory::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $koneId = $this->userIds['stock@geststock.com'];
@@ -1723,7 +1818,9 @@ class DemoSeeder extends Seeder
         $invProducts = ['TV-001', 'CAS-001', 'ENC-001', 'CHG-001', 'HUI-001', 'RIZ-001', 'JUS-001', 'PAP-001', 'AMP-001', 'DET-001'];
         foreach ($invProducts as $ref) {
             $pid = $this->productIds[$ref] ?? null;
-            if (!$pid) continue;
+            if (! $pid) {
+                continue;
+            }
 
             $pivot = DB::table('product_store')
                 ->where('product_id', $pid)
@@ -1762,7 +1859,9 @@ class DemoSeeder extends Seeder
     // ─── STOCK LOSSES ─────────────────────────
     private function seedStockLosses(): void
     {
-        if (StockLoss::where('company_id', $this->companyId)->exists()) return;
+        if (StockLoss::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
         $bps = $this->storeIds['BP-001'];
@@ -1811,7 +1910,9 @@ class DemoSeeder extends Seeder
     // ─── CASH REGISTERS ───────────────────────
     private function seedCashRegisters(): void
     {
-        if (CashRegister::where('company_id', $this->companyId)->exists()) return;
+        if (CashRegister::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $bps = $this->storeIds['BP-001'];
         $caisId = $this->userIds['caisse@geststock.com'];
@@ -1903,7 +2004,7 @@ class DemoSeeder extends Seeder
         ]);
 
         // Open register (today) — use the date in the code to avoid unique constraint issues
-        $todayCode = 'CSH-BP-' . now()->format('Ymd');
+        $todayCode = 'CSH-BP-'.now()->format('Ymd');
         $cr2 = CashRegister::firstOrCreate(
             ['code' => $todayCode],
             [
@@ -1949,7 +2050,9 @@ class DemoSeeder extends Seeder
     // ─── BUNDLES ──────────────────────────────
     private function seedBundles(): void
     {
-        if (Bundle::where('company_id', $this->companyId)->exists()) return;
+        if (Bundle::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         // Pack Bureau
         $bundle = Bundle::create([
@@ -1967,9 +2070,15 @@ class DemoSeeder extends Seeder
         $stylo = Product::where('reference', 'STY-001')->first();
         $souris = Product::where('reference', 'SFS-001')->first();
 
-        if ($papier) BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $papier->id, 'quantity' => 5]);
-        if ($stylo) BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $stylo->id, 'quantity' => 1]);
-        if ($souris) BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $souris->id, 'quantity' => 1]);
+        if ($papier) {
+            BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $papier->id, 'quantity' => 5]);
+        }
+        if ($stylo) {
+            BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $stylo->id, 'quantity' => 1]);
+        }
+        if ($souris) {
+            BundleItem::create(['bundle_id' => $bundle->id, 'product_id' => $souris->id, 'quantity' => 1]);
+        }
 
         // Pack Nettoyage
         $bundle2 = Bundle::create([
@@ -1986,20 +2095,26 @@ class DemoSeeder extends Seeder
         $edj = Product::where('reference', 'EDJ-001')->first();
         $det = Product::where('reference', 'DET-001')->first();
 
-        if ($edj) BundleItem::create(['bundle_id' => $bundle2->id, 'product_id' => $edj->id, 'quantity' => 3]);
-        if ($det) BundleItem::create(['bundle_id' => $bundle2->id, 'product_id' => $det->id, 'quantity' => 2]);
+        if ($edj) {
+            BundleItem::create(['bundle_id' => $bundle2->id, 'product_id' => $edj->id, 'quantity' => 3]);
+        }
+        if ($det) {
+            BundleItem::create(['bundle_id' => $bundle2->id, 'product_id' => $det->id, 'quantity' => 2]);
+        }
     }
 
     // ─── GIFT CARDS ───────────────────────────
     private function seedGiftCards(): void
     {
-        if (GiftCard::where('company_id', $this->companyId)->exists()) return;
+        if (GiftCard::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $touréId = $this->customerIds['Touré Fatim'] ?? null;
 
         GiftCard::create([
             'company_id' => $this->companyId,
-            'code' => 'GIFT-' . strtoupper(substr(md5('card1'), 0, 8)),
+            'code' => 'GIFT-'.strtoupper(substr(md5('card1'), 0, 8)),
             'initial_balance' => 50000,
             'balance' => 35000,
             'customer_id' => $touréId,
@@ -2010,7 +2125,7 @@ class DemoSeeder extends Seeder
 
         GiftCard::create([
             'company_id' => $this->companyId,
-            'code' => 'GIFT-' . strtoupper(substr(md5('card2'), 0, 8)),
+            'code' => 'GIFT-'.strtoupper(substr(md5('card2'), 0, 8)),
             'initial_balance' => 25000,
             'balance' => 25000,
             'expires_at' => now()->addMonths(6),
@@ -2022,7 +2137,9 @@ class DemoSeeder extends Seeder
     // ─── ALERTS ───────────────────────────────
     private function seedAlerts(): void
     {
-        if (Alert::where('company_id', $this->companyId)->exists()) return;
+        if (Alert::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
 
@@ -2052,7 +2169,9 @@ class DemoSeeder extends Seeder
     // ─── DOCUMENT TEMPLATES ───────────────────
     private function seedDocumentTemplates(): void
     {
-        if (DocumentTemplate::where('company_id', $this->companyId)->exists()) return;
+        if (DocumentTemplate::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         DocumentTemplate::create([
             'company_id' => $this->companyId,
@@ -2091,7 +2210,9 @@ class DemoSeeder extends Seeder
     // ─── SUPPLIER EVALUATIONS ─────────────────
     private function seedSupplierEvaluations(): void
     {
-        if (SupplierEvaluation::whereIn('supplier_id', $this->supplierIds)->exists()) return;
+        if (SupplierEvaluation::whereIn('supplier_id', $this->supplierIds)->exists()) {
+            return;
+        }
 
         $adminId = $this->userIds['admin@geststock.com'];
 
@@ -2105,7 +2226,9 @@ class DemoSeeder extends Seeder
 
         foreach ($evaluations as $ev) {
             $supId = $this->supplierIds[$ev['supplier_name']] ?? null;
-            if (!$supId) continue;
+            if (! $supId) {
+                continue;
+            }
 
             SupplierEvaluation::create([
                 'supplier_id' => $supId,
@@ -2117,7 +2240,7 @@ class DemoSeeder extends Seeder
                 'reliability' => $ev['reliability'],
                 'purchase_volume' => $ev['volume'],
                 'overall_rating' => (int) round(($ev['delays'] + $ev['quality'] + $ev['returns'] + $ev['price'] + $ev['reliability'] + $ev['volume']) / 6),
-                'comment' => "Fournisseur " . ($ev['reliability'] >= 4 ? "fiable et réactif" : "correct mais peut mieux faire sur les délais"),
+                'comment' => 'Fournisseur '.($ev['reliability'] >= 4 ? 'fiable et réactif' : 'correct mais peut mieux faire sur les délais'),
                 'evaluated_at' => now()->subDays(rand(5, 30)),
             ]);
         }
@@ -2126,10 +2249,14 @@ class DemoSeeder extends Seeder
     // ─── SERIAL NUMBERS ───────────────────────
     private function seedSerialNumbers(): void
     {
-        if (SerialNumber::where('company_id', $this->companyId)->exists()) return;
+        if (SerialNumber::where('company_id', $this->companyId)->exists()) {
+            return;
+        }
 
         $tv = Product::where('reference', 'TV-001')->first();
-        if (!$tv) return;
+        if (! $tv) {
+            return;
+        }
 
         $toureId = $this->customerIds['Touré Fatim'] ?? null;
 
@@ -2162,7 +2289,9 @@ class DemoSeeder extends Seeder
 
         // For demo, simulate e-MECeF sync for wholesale invoices
         $wholesaleInvoices = Invoice::where('company_id', $this->companyId)
-            ->whereHas('sale', function ($q) { $q->where('type', 'wholesale'); })
+            ->whereHas('sale', function ($q) {
+                $q->where('type', 'wholesale');
+            })
             ->take(2)
             ->get();
 
@@ -2173,9 +2302,9 @@ class DemoSeeder extends Seeder
         ];
 
         foreach ($wholesaleInvoices as $i => $invoice) {
-            $code = $fakeCodes[$i] ?? 'TEST' . strtoupper(substr(md5(uniqid()), 0, 20));
+            $code = $fakeCodes[$i] ?? 'TEST'.strtoupper(substr(md5(uniqid()), 0, 20));
             $invoice->update([
-                'emecf_uid' => 'UID-' . strtoupper(substr(md5(uniqid()), 0, 16)),
+                'emecf_uid' => 'UID-'.strtoupper(substr(md5(uniqid()), 0, 16)),
                 'emecf_code' => $code,
                 'emecf_qr_code' => $fakeQrs[$i] ?? null,
                 'emecf_status' => 'confirmed',

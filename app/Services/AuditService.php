@@ -77,7 +77,7 @@ class AuditService
             $newStatus = $changes['status'] ?? '';
             if ($oldStatus !== $newStatus) {
                 foreach ($statusActions as $action => $statuses) {
-                    if (in_array($newStatus, $statuses) && !in_array($oldStatus, $statuses)) {
+                    if (in_array($newStatus, $statuses) && ! in_array($oldStatus, $statuses)) {
                         return $action;
                     }
                 }
@@ -121,7 +121,9 @@ class AuditService
 
     protected function sanitize(?array $values): ?array
     {
-        if ($values === null) return null;
+        if ($values === null) {
+            return null;
+        }
 
         $sensitive = ['password', 'password_confirmation', 'remember_token', 'two_factor_secret'];
 

@@ -11,19 +11,25 @@ class AuditObserver
 
     public function created(Model $model): void
     {
-        if (!$this->shouldLog($model)) return;
+        if (! $this->shouldLog($model)) {
+            return;
+        }
 
         $this->auditService->logModelEvent('created', $model, null, $model->toArray());
     }
 
     public function updated(Model $model): void
     {
-        if (!$this->shouldLog($model)) return;
+        if (! $this->shouldLog($model)) {
+            return;
+        }
 
         $original = $model->getOriginal();
         $changes = $model->getDirty();
 
-        if (empty($changes)) return;
+        if (empty($changes)) {
+            return;
+        }
 
         $action = $this->auditService->detectAction($original, $changes);
 
@@ -32,21 +38,25 @@ class AuditObserver
 
     public function deleted(Model $model): void
     {
-        if (!$this->shouldLog($model)) return;
+        if (! $this->shouldLog($model)) {
+            return;
+        }
 
         $this->auditService->logModelEvent('deleted', $model, $model->toArray(), null);
     }
 
     public function restored(Model $model): void
     {
-        if (!$this->shouldLog($model)) return;
+        if (! $this->shouldLog($model)) {
+            return;
+        }
 
         $this->auditService->logModelEvent('restored', $model, null, $model->toArray());
     }
 
     protected function shouldLog(Model $model): bool
     {
-        if (app()->runningInConsole() && !app()->runningUnitTests()) {
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
             return false;
         }
 

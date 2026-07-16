@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Company;
 use App\Models\Invoice;
 use App\Services\EmecfSyncService;
 use Illuminate\Console\Command;
@@ -36,8 +37,9 @@ class SyncEmecfInvoices extends Command
         $invoice = Invoice::with(['items', 'customer', 'sale', 'user'])
             ->find($invoiceId);
 
-        if (!$invoice) {
+        if (! $invoice) {
             $this->error("Facture #{$invoiceId} introuvable.");
+
             return Command::FAILURE;
         }
 
@@ -46,6 +48,7 @@ class SyncEmecfInvoices extends Command
 
         if ($invoice->isEmecfSynced()) {
             $this->warn('  Déjà synchronisée.');
+
             return Command::SUCCESS;
         }
 
@@ -54,13 +57,15 @@ class SyncEmecfInvoices extends Command
         $result = $syncService->syncInvoice($invoice);
 
         if ($result['success']) {
-            $this->info('  ✅ ' . $result['message']);
+            $this->info('  ✅ '.$result['message']);
             $this->line("     UID: {$result['data']['uid']}");
             $this->line("     Code MECeF: {$result['data']['code_mec_ef']}");
+
             return Command::SUCCESS;
         }
 
-        $this->error('  ❌ ' . $result['message']);
+        $this->error('  ❌ '.$result['message']);
+
         return Command::FAILURE;
     }
 
@@ -74,7 +79,7 @@ class SyncEmecfInvoices extends Command
             ->where('company_id', $this->getCompanyId())
             ->whereNotNull('sale_id');
 
-        if (!$force) {
+        if (! $force) {
             $query->whereNull('emecf_status');
         }
 
@@ -83,6 +88,7 @@ class SyncEmecfInvoices extends Command
 
         if ($total === 0) {
             $this->info('Aucune facture en attente de synchronisation.');
+
             return Command::SUCCESS;
         }
 
@@ -96,6 +102,7 @@ class SyncEmecfInvoices extends Command
                 $this->line("  #{$invoice->id} {$invoice->reference} — {$custName} [{$status}]");
             }
             $this->warn('--- FIN DRY-RUN ---');
+
             return Command::SUCCESS;
         }
 
@@ -125,6 +132,6 @@ class SyncEmecfInvoices extends Command
 
     private function getCompanyId(): ?int
     {
-        return \App\Models\Company::value('id');
+        return Company::value('id');
     }
 }

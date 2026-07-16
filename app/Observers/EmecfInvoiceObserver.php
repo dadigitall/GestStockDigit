@@ -14,7 +14,7 @@ class EmecfInvoiceObserver
     public function created(Invoice $invoice): void
     {
         // Only sync invoices linked to a sale (created from POS/wholesale)
-        if (!$invoice->sale_id) {
+        if (! $invoice->sale_id) {
             return;
         }
 

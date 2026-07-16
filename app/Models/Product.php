@@ -120,10 +120,10 @@ class Product extends Model
 
         if ($customer) {
             // category_id matching
-            $query->where(function ($q) use ($customer) {
-                $q->where(function ($q2) use ($customer) {
+            $query->where(function ($q) {
+                $q->where(function ($q2) {
                     $q2->whereNotNull('category_id')
-                        ->whereIn('category_id', function ($sub) use ($customer) {
+                        ->whereIn('category_id', function ($sub) {
                             $sub->select('category_id')
                                 ->from('product_category')
                                 ->where('product_id', $this->id);

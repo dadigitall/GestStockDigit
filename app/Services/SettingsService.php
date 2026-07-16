@@ -128,7 +128,9 @@ class SettingsService
     public function isEnabled(string $key, ?Company $company = null): bool
     {
         $company ??= Company::current();
-        if (!$company) return $this->definitions[$key]['default'] ?? false;
+        if (! $company) {
+            return $this->definitions[$key]['default'] ?? false;
+        }
 
         $saved = $company->features ?? [];
 
@@ -155,6 +157,7 @@ class SettingsService
         foreach ($this->definitions as $key => $def) {
             $result[$key] = $def['default'];
         }
+
         return $result;
     }
 

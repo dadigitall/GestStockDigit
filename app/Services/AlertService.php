@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\AlertMail;
 use App\Models\Alert;
 use App\Models\CashRegister;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Invoice;
@@ -12,10 +13,8 @@ use App\Models\Lot;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
-use App\Models\Store;
 use App\Models\Transfer;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -24,13 +23,15 @@ class AlertService
     public function runAllChecks(?int $companyId = null): array
     {
         $companies = $companyId
-            ? [\App\Models\Company::find($companyId)]
-            : \App\Models\Company::where('is_active', true)->get();
+            ? [Company::find($companyId)]
+            : Company::where('is_active', true)->get();
 
         $results = [];
 
         foreach ($companies as $company) {
-            if (!$company) continue;
+            if (! $company) {
+                continue;
+            }
             $cid = $company->id;
 
             $results[$cid] = [
@@ -62,7 +63,7 @@ class AlertService
                 companyId: $companyId,
                 type: 'stock_out',
                 severity: 'danger',
-                title: 'Rupture de stock : ' . $product->name,
+                title: 'Rupture de stock : '.$product->name,
                 message: "Le produit {$product->name} (réf. {$product->reference}) est en rupture de stock.",
                 actionUrl: route('products.edit', $product->id),
                 notifiable: $product,
@@ -87,7 +88,7 @@ class AlertService
                 companyId: $companyId,
                 type: 'low_stock',
                 severity: 'warning',
-                title: 'Stock bas : ' . $product->name,
+                title: 'Stock bas : '.$product->name,
                 message: "Le produit {$product->name} (réf. {$product->reference}) a atteint son stock minimum. Stock : {$product->stock_quantity}, Min : {$product->min_stock}.",
                 actionUrl: route('stock.index'),
                 notifiable: $product,
@@ -112,7 +113,7 @@ class AlertService
                 companyId: $companyId,
                 type: 'near_expiry',
                 severity: 'warning',
-                title: 'Expiration proche : ' . ($lot->product->name ?? 'N/A'),
+                title: 'Expiration proche : '.($lot->product->name ?? 'N/A'),
                 message: "Le lot {$lot->lot_number} du produit {$lot->product->name} expire le {$lot->expiry_date->format('d/m/Y')}. Quantité restante : {$lot->remaining_quantity}.",
                 actionUrl: route('stock.index'),
                 notifiable: $lot,
@@ -137,8 +138,8 @@ class AlertService
                 companyId: $companyId,
                 type: 'unpaid_invoice',
                 severity: 'danger',
-                title: 'Facture impayée : ' . ($invoice->reference ?? 'N/A'),
-                message: "La facture {$invoice->reference} de {$invoice->customer->name} est impayée. Montant dû : " . number_format($invoice->amount_due, 0, ',', ' ') . " F. Échue depuis le {$invoice->due_date->format('d/m/Y')}.",
+                title: 'Facture impayée : '.($invoice->reference ?? 'N/A'),
+                message: "La facture {$invoice->reference} de {$invoice->customer->name} est impayée. Montant dû : ".number_format($invoice->amount_due, 0, ',', ' ')." F. Échue depuis le {$invoice->due_date->format('d/m/Y')}.",
                 actionUrl: route('invoices.index'),
                 notifiable: $invoice,
                 data: ['invoice_id' => $invoice->id, 'customer_id' => $invoice->customer_id, 'amount_due' => $invoice->amount_due],
@@ -161,8 +162,8 @@ class AlertService
                 companyId: $companyId,
                 type: 'credit_exceeded',
                 severity: 'danger',
-                title: 'Crédit dépassé : ' . $customer->name,
-                message: "Le client {$customer->name} a dépassé sa limite de crédit. Solde : " . number_format($customer->balance, 0, ',', ' ') . " F, Limite : " . number_format($customer->credit_limit, 0, ',', ' ') . " F.",
+                title: 'Crédit dépassé : '.$customer->name,
+                message: "Le client {$customer->name} a dépassé sa limite de crédit. Solde : ".number_format($customer->balance, 0, ',', ' ').' F, Limite : '.number_format($customer->credit_limit, 0, ',', ' ').' F.',
                 actionUrl: route('customers.index'),
                 notifiable: $customer,
                 data: ['customer_id' => $customer->id, 'balance' => $customer->balance, 'credit_limit' => $customer->credit_limit],
@@ -185,7 +186,7 @@ class AlertService
                 companyId: $companyId,
                 type: 'late_order',
                 severity: 'warning',
-                title: 'Commande fournisseur en retard : ' . ($order->reference ?? 'N/A'),
+                title: 'Commande fournisseur en retard : '.($order->reference ?? 'N/A'),
                 message: "La commande {$order->reference} auprès de {$order->supplier->name} est en retard. Livraison attendue le {$order->delivery_date->format('d/m/Y')}.",
                 actionUrl: route('purchases.index'),
                 notifiable: $order,
@@ -256,8 +257,8 @@ class AlertService
                 companyId: $companyId,
                 type: 'cash_register_open',
                 severity: 'warning',
-                title: 'Caisse non clôturée : ' . ($register->name ?? 'N/A'),
-                message: "La caisse {$register->name} de {$register->store->name} est ouverte depuis " . $register->opened_at->diffForHumans() . " par {$register->user->first_name} {$register->user->last_name}.",
+                title: 'Caisse non clôturée : '.($register->name ?? 'N/A'),
+                message: "La caisse {$register->name} de {$register->store->name} est ouverte depuis ".$register->opened_at->diffForHumans()." par {$register->user->first_name} {$register->user->last_name}.",
                 actionUrl: route('cash-registers.index'),
                 notifiable: $register,
                 data: ['register_id' => $register->id],
@@ -280,8 +281,8 @@ class AlertService
                 companyId: $companyId,
                 type: 'inventory_discrepancy',
                 severity: 'warning',
-                title: 'Écart d\'inventaire : ' . ($inventory->reference ?? 'N/A'),
-                message: "L'inventaire {$inventory->reference} de {$inventory->store->name} a {$inventory->total_discrepancies} écart(s) pour une valeur de " . number_format($inventory->total_discrepancy_value, 0, ',', ' ') . " F.",
+                title: 'Écart d\'inventaire : '.($inventory->reference ?? 'N/A'),
+                message: "L'inventaire {$inventory->reference} de {$inventory->store->name} a {$inventory->total_discrepancies} écart(s) pour une valeur de ".number_format($inventory->total_discrepancy_value, 0, ',', ' ').' F.',
                 actionUrl: route('inventories.index'),
                 notifiable: $inventory,
                 data: ['inventory_id' => $inventory->id, 'discrepancies' => $inventory->total_discrepancies, 'value' => $inventory->total_discrepancy_value],
@@ -355,7 +356,7 @@ class AlertService
                 ));
             }
         } catch (\Exception $e) {
-            Log::warning('Failed to send alert email: ' . $e->getMessage());
+            Log::warning('Failed to send alert email: '.$e->getMessage());
         }
     }
 
@@ -365,7 +366,7 @@ class AlertService
             companyId: $user->company_id,
             type: 'sensitive_action',
             severity: 'info',
-            title: 'Action sensible : ' . $action,
+            title: 'Action sensible : '.$action,
             message: "L'utilisateur {$user->name} a effectué une action sensible : {$action}.",
             data: array_merge(['user_id' => $user->id, 'action' => $action], $context),
             sendEmail: false,

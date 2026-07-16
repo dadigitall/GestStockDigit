@@ -78,7 +78,7 @@ class StockController
         } catch (\Exception $e) {
             DB::rollBack();
             throw ValidationException::withMessages([
-                'products' => ['Échec de la synchronisation : ' . $e->getMessage()],
+                'products' => ['Échec de la synchronisation : '.$e->getMessage()],
             ]);
         }
 

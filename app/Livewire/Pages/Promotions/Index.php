@@ -107,7 +107,7 @@ class Index extends Component
 
     public function selectProduct(int $id)
     {
-        if (!in_array($id, $this->selectedProducts)) {
+        if (! in_array($id, $this->selectedProducts)) {
             $this->selectedProducts[] = $id;
         }
         $this->productSearch = '';
@@ -146,16 +146,16 @@ class Index extends Component
             'priority' => $this->priority,
         ]);
 
-        if (!empty($this->selectedProducts)) {
+        if (! empty($this->selectedProducts)) {
             $promotion->products()->sync($this->selectedProducts);
         }
-        if (!empty($this->selectedCategories)) {
+        if (! empty($this->selectedCategories)) {
             $promotion->categories()->sync($this->selectedCategories);
         }
-        if (!empty($this->selectedCustomers)) {
+        if (! empty($this->selectedCustomers)) {
             $promotion->customers()->sync($this->selectedCustomers);
         }
-        if (!empty($this->selectedStores)) {
+        if (! empty($this->selectedStores)) {
             $promotion->stores()->sync($this->selectedStores);
         }
 
@@ -226,7 +226,7 @@ class Index extends Component
     public function toggleActive(int $id)
     {
         $promo = Promotion::findOrFail($id);
-        $promo->update(['is_active' => !$promo->is_active]);
+        $promo->update(['is_active' => ! $promo->is_active]);
         session()->flash('success', 'Promotion '.($promo->is_active ? 'activée' : 'désactivée').'.');
     }
 

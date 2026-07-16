@@ -34,10 +34,11 @@ class SyncInvoiceToEmecf implements ShouldQueue
         $invoice = Invoice::with(['items', 'customer', 'sale', 'user'])
             ->find($this->invoiceId);
 
-        if (!$invoice) {
+        if (! $invoice) {
             Log::warning('SyncInvoiceToEmecf: Facture introuvable', [
                 'invoice_id' => $this->invoiceId,
             ]);
+
             return;
         }
 
@@ -46,14 +47,16 @@ class SyncInvoiceToEmecf implements ShouldQueue
                 'invoice_id' => $invoice->id,
                 'reference' => $invoice->reference,
             ]);
+
             return;
         }
 
-        if (!$invoice->sale_id) {
+        if (! $invoice->sale_id) {
             Log::info('SyncInvoiceToEmecf: Facture sans sale_id, ignoree', [
                 'invoice_id' => $invoice->id,
                 'reference' => $invoice->reference,
             ]);
+
             return;
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Codianselme\LaraSygmef\Models\EmecfInvoice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -72,7 +73,7 @@ class Invoice extends Model
 
     public function emecfInvoice()
     {
-        return $this->belongsTo(\Codianselme\LaraSygmef\Models\EmecfInvoice::class, 'emecf_invoice_id');
+        return $this->belongsTo(EmecfInvoice::class, 'emecf_invoice_id');
     }
 
     public function isEmecfSynced(): bool
@@ -85,6 +86,7 @@ class Invoice extends Model
         if ($this->emecf_uid) {
             return url("/emecf/invoices/{$this->emecf_invoice_id}");
         }
+
         return null;
     }
 

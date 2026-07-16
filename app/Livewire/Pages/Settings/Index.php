@@ -136,7 +136,7 @@ class Index extends Component
         ]);
 
         $allFeatures = $settingsService->all($this->company);
-        $this->features = collect($allFeatures)->map(fn($f) => $f['enabled'])->toArray();
+        $this->features = collect($allFeatures)->map(fn ($f) => $f['enabled'])->toArray();
         $this->featureCategories = $settingsService->categories();
 
         $hardware = $this->company->hardware ?? [];

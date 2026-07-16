@@ -349,7 +349,7 @@ class Index extends Component
         $companyId = auth()->user()->company_id;
         $storeId = auth()->user()->store_id ?? $sale->store_id;
 
-        DB::transaction(function () use ($sale, $companyId, $storeId) {
+        DB::transaction(function () use ($sale, $companyId) {
             // Restore stock
             foreach ($sale->items as $item) {
                 $pivot = DB::table('product_store')

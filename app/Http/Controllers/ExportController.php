@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Product;
-use App\Models\Invoice;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\Supplier;
@@ -24,7 +23,7 @@ class ExportController extends Controller
 
         $headers = ['Référence', 'Code-barres', 'Nom', 'Catégorie', 'Fournisseur', 'Prix achat', 'Prix vente', 'Stock', 'Stock min', 'Unité', 'Actif'];
 
-        $rows = array_map(fn($p) => [
+        $rows = array_map(fn ($p) => [
             $p['reference'] ?? '', $p['barcode'] ?? '', $p['name'] ?? '',
             $p['category']['name'] ?? '', $p['supplier']['name'] ?? '',
             $p['purchase_price'] ?? 0, $p['sale_price'] ?? 0,
@@ -39,7 +38,7 @@ class ExportController extends Controller
     {
         $data = Customer::where('company_id', auth()->user()->company_id)->get()->toArray();
         $headers = ['Nom', 'Type', 'Téléphone', 'Email', 'Adresse', 'Limite crédit', 'Conditions paiement', 'Actif'];
-        $rows = array_map(fn($c) => [
+        $rows = array_map(fn ($c) => [
             $c['name'] ?? '', $c['type'] ?? '', $c['phone'] ?? '', $c['email'] ?? '',
             $c['address'] ?? '', $c['credit_limit'] ?? 0, $c['payment_terms'] ?? '', $c['is_active'] ? 'Oui' : 'Non',
         ], $data);
@@ -51,7 +50,7 @@ class ExportController extends Controller
     {
         $data = Supplier::where('company_id', auth()->user()->company_id)->get()->toArray();
         $headers = ['Nom', 'Type', 'Contact', 'Téléphone', 'Email', 'Adresse', 'Conditions paiement', 'Délai livraison (j)', 'Actif'];
-        $rows = array_map(fn($s) => [
+        $rows = array_map(fn ($s) => [
             $s['name'] ?? '', $s['type'] ?? '', $s['contact_name'] ?? '', $s['phone'] ?? '',
             $s['email'] ?? '', $s['address'] ?? '', $s['payment_terms'] ?? '',
             $s['delivery_delay_days'] ?? 0, $s['is_active'] ? 'Oui' : 'Non',
@@ -67,7 +66,7 @@ class ExportController extends Controller
             ->get()->toArray();
 
         $headers = ['Référence', 'Nom', 'Stock actuel', 'Stock min', 'Valeur stock', 'Dernier mouvement'];
-        $rows = array_map(fn($p) => [
+        $rows = array_map(fn ($p) => [
             $p['reference'] ?? '', $p['name'] ?? '',
             $p['stock_quantity'] ?? 0, $p['min_stock'] ?? 0,
             ($p['stock_quantity'] ?? 0) * ($p['purchase_price'] ?? 0),
@@ -84,7 +83,7 @@ class ExportController extends Controller
             ->get();
 
         $headers = ['N° Facture', 'Client', 'Date', 'Montant HT', 'TVA', 'Montant TTC', 'Statut', 'Mode paiement'];
-        $rows = $data->map(fn($i) => [
+        $rows = $data->map(fn ($i) => [
             $i->reference ?? '', $i->customer?->name ?? '',
             $i->sold_at?->format('Y-m-d') ?? $i->created_at->format('Y-m-d'),
             $i->subtotal ?? 0, $i->tax_amount ?? 0, $i->total ?? 0,
@@ -101,7 +100,7 @@ class ExportController extends Controller
             ->get();
 
         $headers = ['N°', 'Fournisseur', 'Date', 'Montant HT', 'TVA', 'Montant TTC', 'Statut'];
-        $rows = $data->map(fn($i) => [
+        $rows = $data->map(fn ($i) => [
             $i->reference ?? '', $i->supplier?->name ?? '',
             $i->created_at->format('Y-m-d'),
             $i->subtotal ?? 0, $i->tax_amount ?? 0, $i->total ?? 0,
@@ -117,7 +116,7 @@ class ExportController extends Controller
 
         $saleInvoices = Sale::where('company_id', $companyId)
             ->with('customer')->get()
-            ->map(fn($i) => [
+            ->map(fn ($i) => [
                 'N°' => $i->reference ?? '',
                 'Type' => 'Vente',
                 'Tiers' => $i->customer?->name ?? '',
@@ -128,7 +127,7 @@ class ExportController extends Controller
 
         $purchaseInvoices = PurchaseOrder::where('company_id', $companyId)
             ->with('supplier')->get()
-            ->map(fn($i) => [
+            ->map(fn ($i) => [
                 'N°' => $i->reference ?? '',
                 'Type' => 'Achat',
                 'Tiers' => $i->supplier?->name ?? '',
@@ -145,20 +144,21 @@ class ExportController extends Controller
 
     public function auditLogs(string $format)
     {
-        if (!class_exists(\App\Models\AuditLog::class)) {
+        if (! class_exists(AuditLog::class)) {
             $headers = ['Info'];
             $rows = [['Module journal d\'audit non installé.']];
+
             return $this->respond($format, 'journal_audit', $headers, $rows);
         }
 
-        $data = \App\Models\AuditLog::where('company_id', auth()->user()->company_id)
+        $data = AuditLog::where('company_id', auth()->user()->company_id)
             ->orderBy('created_at', 'desc')
             ->limit(5000)
             ->get()
             ->toArray();
 
         $headers = ['Date', 'Utilisateur', 'Action', 'Entité', 'ID Entité', 'Détails', 'Adresse IP'];
-        $rows = array_map(fn($l) => [
+        $rows = array_map(fn ($l) => [
             $l['created_at'] ?? '', $l['user_name'] ?? $l['user_id'] ?? '',
             $l['action'] ?? '', $l['entity_type'] ?? '', $l['entity_id'] ?? '',
             is_string($l['details'] ?? null) ? substr($l['details'], 0, 200) : '',
@@ -170,12 +170,12 @@ class ExportController extends Controller
 
     public function download(string $type, string $format)
     {
-        if (!in_array($format, ['csv', 'xls'])) {
+        if (! in_array($format, ['csv', 'xls'])) {
             abort(400, 'Format non supporté');
         }
 
         $allowed = ['products', 'customers', 'suppliers', 'stock', 'sales', 'purchases', 'invoices', 'audit'];
-        if (!in_array($type, $allowed)) {
+        if (! in_array($type, $allowed)) {
             abort(404, 'Type d\'export inconnu');
         }
 
@@ -217,13 +217,13 @@ class ExportController extends Controller
     {
         return Response::streamDownload(function () use ($headers, $rows) {
             $output = fopen('php://output', 'w');
-            fputs($output, "\xEF\xBB\xBF");
+            fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, $headers);
             foreach ($rows as $row) {
                 fputcsv($output, $row);
             }
             fclose($output);
-        }, "export_{$name}_" . now()->format('Ymd_His') . '.csv', [
+        }, "export_{$name}_".now()->format('Ymd_His').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -231,16 +231,16 @@ class ExportController extends Controller
     protected function xls(string $name, array $headers, array $rows): \Illuminate\Http\Response
     {
         $html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
-        $html .= '<head><meta charset="UTF-8"><title>' . $name . '</title></head><body>';
+        $html .= '<head><meta charset="UTF-8"><title>'.$name.'</title></head><body>';
         $html .= '<table border="1"><thead><tr>';
         foreach ($headers as $h) {
-            $html .= '<th style="background:#4f46e5;color:#fff;padding:6px 10px;font-weight:bold;">' . e($h) . '</th>';
+            $html .= '<th style="background:#4f46e5;color:#fff;padding:6px 10px;font-weight:bold;">'.e($h).'</th>';
         }
         $html .= '</tr></thead><tbody>';
         foreach ($rows as $row) {
             $html .= '<tr>';
             foreach ($row as $cell) {
-                $html .= '<td style="padding:4px 8px;">' . e((string) $cell) . '</td>';
+                $html .= '<td style="padding:4px 8px;">'.e((string) $cell).'</td>';
             }
             $html .= '</tr>';
         }
@@ -248,7 +248,7 @@ class ExportController extends Controller
 
         return Response::make($html, 200, [
             'Content-Type' => 'application/vnd.ms-excel',
-            'Content-Disposition' => "attachment; filename=\"export_{$name}_" . now()->format('Ymd_His') . '.xls"',
+            'Content-Disposition' => "attachment; filename=\"export_{$name}_".now()->format('Ymd_His').'.xls"',
         ]);
     }
 }

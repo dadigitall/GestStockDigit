@@ -23,7 +23,7 @@ return new class extends Migration
             $table->integer('original_price')->nullable(); // Prix d'origine
             $table->string('price_modification')->nullable(); // Description modification
             $table->timestamps();
-            
+
             // Index
             $table->index('emecf_invoice_id');
             $table->index('tax_group');

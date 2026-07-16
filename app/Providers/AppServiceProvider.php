@@ -4,14 +4,14 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\Product;
 use App\Models\Invoice;
-use App\Observers\EmecfInvoiceObserver;
+use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Observers\AuditObserver;
+use App\Observers\EmecfInvoiceObserver;
 use App\Services\AlertService;
 use App\Services\AuditService;
 use Illuminate\Auth\Events\Failed;
@@ -55,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
                     companyId: $event->user->company_id,
                     type: 'suspicious_login',
                     severity: 'info',
-                    title: 'Nouvelle connexion : ' . $event->user->name,
+                    title: 'Nouvelle connexion : '.$event->user->name,
                     message: "L'utilisateur {$event->user->name} s'est connecté depuis {$ip}.",
                     data: [
                         'user_id' => $event->user->id,

@@ -2,24 +2,25 @@
 
 namespace App\Livewire\Pages\Reports;
 
-use App\Models\Sale;
-use App\Models\SaleItem;
-use App\Models\Product;
-use App\Models\Invoice;
-use App\Models\Supplier;
-use App\Models\Customer;
-use App\Models\StockMovement;
-use App\Models\CustomerReturn;
-use App\Models\PurchaseOrder;
-use App\Models\SupplierReturn;
-use App\Models\StockLoss;
-use App\Models\PurchaseOrderItem;
-use App\Models\GoodsReceipt;
 use App\Models\CashMovement;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\CustomerPayment;
+use App\Models\CustomerReturn;
+use App\Models\GoodsReceipt;
 use App\Models\Inventory;
 use App\Models\InventoryItem;
+use App\Models\PaymentSchedule;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\StockMovement;
 use App\Models\Store;
+use App\Models\Supplier;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -143,11 +144,11 @@ class Index extends Component
         $this->stores = Store::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)->pluck('name', 'id')->toArray();
 
-        $this->users = \App\Models\User::where('company_id', auth()->user()->company_id)
+        $this->users = User::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)->select(DB::raw("id, CONCAT(COALESCE(first_name,''), ' ', COALESCE(last_name,name)) as full_name"))
             ->pluck('full_name', 'id')->toArray();
 
-        $this->categories = \App\Models\Category::where('company_id', auth()->user()->company_id)
+        $this->categories = Category::where('company_id', auth()->user()->company_id)
             ->pluck('name', 'id')->toArray();
 
         $this->applyPeriod();
@@ -175,7 +176,7 @@ class Index extends Component
         } elseif ($this->period === 'year') {
             $this->dateFrom = now()->startOfYear()->format('Y-m-d');
             $this->dateTo = now()->format('Y-m-d');
-        } elseif ($this->period === 'custom' && !$this->dateFrom) {
+        } elseif ($this->period === 'custom' && ! $this->dateFrom) {
             $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
             $this->dateTo = now()->format('Y-m-d');
         }
@@ -242,8 +243,9 @@ class Index extends Component
 
     protected function dateCondition(string $field = 'sold_at'): array
     {
-        $from = $this->dateFrom ? $this->dateFrom . ' 00:00:00' : now()->startOfMonth()->format('Y-m-d 00:00:00');
-        $to = $this->dateTo ? $this->dateTo . ' 23:59:59' : now()->format('Y-m-d 23:59:59');
+        $from = $this->dateFrom ? $this->dateFrom.' 00:00:00' : now()->startOfMonth()->format('Y-m-d 00:00:00');
+        $to = $this->dateTo ? $this->dateTo.' 23:59:59' : now()->format('Y-m-d 23:59:59');
+
         return [$from, $to];
     }
 
@@ -289,8 +291,12 @@ class Index extends Component
 
         $salesQuery = Sale::where('company_id', $companyId)->whereIn('status', $completed)
             ->where('sold_at', '>=', $from)->where('sold_at', '<=', $to);
-        if ($this->storeId) $salesQuery->where('store_id', $this->storeId);
-        if ($this->userId) $salesQuery->where('user_id', $this->userId);
+        if ($this->storeId) {
+            $salesQuery->where('store_id', $this->storeId);
+        }
+        if ($this->userId) {
+            $salesQuery->where('user_id', $this->userId);
+        }
         $sales = $salesQuery->get();
         $saleIds = $sales->pluck('id');
 
@@ -394,7 +400,9 @@ class Index extends Component
     protected function loadStockData(int $companyId, string $from, string $to): void
     {
         $q = Product::where('company_id', $companyId)->where('is_stockable', true);
-        if ($this->categoryId) $q->where('category_id', $this->categoryId);
+        if ($this->categoryId) {
+            $q->where('category_id', $this->categoryId);
+        }
 
         $this->stockState = $q->select('id', 'name', 'reference', 'stock_quantity', 'min_stock', 'purchase_price', 'sale_price')
             ->orderBy('name')->get()->toArray();
@@ -449,8 +457,12 @@ class Index extends Component
 
         $movementsQuery = StockMovement::where('company_id', $companyId)
             ->where('created_at', '>=', $from)->where('created_at', '<=', $to);
-        if ($this->storeId) $movementsQuery->where('store_id', $this->storeId);
-        if ($this->productId) $movementsQuery->where('product_id', $this->productId);
+        if ($this->storeId) {
+            $movementsQuery->where('store_id', $this->storeId);
+        }
+        if ($this->productId) {
+            $movementsQuery->where('product_id', $this->productId);
+        }
         $this->stockMovements = $movementsQuery->with('product:id,name', 'store:id,name', 'user:id,name,first_name,last_name')
             ->orderByDesc('created_at')->take(100)
             ->get()->toArray();
@@ -509,8 +521,12 @@ class Index extends Component
     {
         $poQuery = PurchaseOrder::where('company_id', $companyId)
             ->where('created_at', '>=', $from)->where('created_at', '<=', $to);
-        if ($this->storeId) $poQuery->where('store_id', $this->storeId);
-        if ($this->supplierId) $poQuery->where('supplier_id', $this->supplierId);
+        if ($this->storeId) {
+            $poQuery->where('store_id', $this->storeId);
+        }
+        if ($this->supplierId) {
+            $poQuery->where('supplier_id', $this->supplierId);
+        }
 
         $orders = $poQuery->get();
         $orderIds = $orders->pluck('id');
@@ -576,7 +592,9 @@ class Index extends Component
     {
         $movementsQuery = CashMovement::where('company_id', $companyId)
             ->where('movement_date', '>=', $from)->where('movement_date', '<=', $to);
-        if ($this->storeId) $movementsQuery->where('store_id', $this->storeId);
+        if ($this->storeId) {
+            $movementsQuery->where('store_id', $this->storeId);
+        }
 
         $allMovements = $movementsQuery->get();
 
@@ -609,14 +627,14 @@ class Index extends Component
             ->orderByDesc('due')->take(50)
             ->get()->toArray();
 
-        $this->paymentsReceived = \App\Models\CustomerPayment::where('company_id', $companyId)
+        $this->paymentsReceived = CustomerPayment::where('company_id', $companyId)
             ->where('payment_date', '>=', $from)->where('payment_date', '<=', $to)
             ->with('customer:id,name')
             ->select('id', 'customer_id', 'amount', 'payment_method', 'payment_date', 'reference')
             ->orderByDesc('payment_date')->take(50)
             ->get()->toArray();
 
-        $this->latePayments = \App\Models\PaymentSchedule::where('company_id', $companyId)
+        $this->latePayments = PaymentSchedule::where('company_id', $companyId)
             ->where('status', 'overdue')
             ->where('due_date', '<', now())
             ->with('sale:id,reference,total', 'customer:id,name')
@@ -646,8 +664,8 @@ class Index extends Component
 
     protected function loadAnalysisData(int $companyId, string $from, string $to): void
     {
-        $currentStart = \Carbon\Carbon::parse($from);
-        $currentEnd = \Carbon\Carbon::parse($to);
+        $currentStart = Carbon::parse($from);
+        $currentEnd = Carbon::parse($to);
         $diffDays = $currentStart->diffInDays($currentEnd) + 1;
         $prevStart = (clone $currentStart)->subDays($diffDays);
         $prevEnd = (clone $currentStart)->subDay();
@@ -681,7 +699,9 @@ class Index extends Component
         $topQuery = SaleItem::whereHas('sale', function ($q) use ($companyId, $from, $to) {
             $q->where('company_id', $companyId)->whereIn('status', ['completed'])
                 ->where('sold_at', '>=', $from)->where('sold_at', '<=', $to);
-            if ($this->storeId) $q->where('store_id', $this->storeId);
+            if ($this->storeId) {
+                $q->where('store_id', $this->storeId);
+            }
         });
         $allItems = (clone $topQuery)->select('product_name', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(subtotal) as total_revenue'))
             ->groupBy('product_name')->orderByDesc('total_revenue')->get();
@@ -693,8 +713,11 @@ class Index extends Component
             $cumulative += $item->total_revenue;
             $pct = $totalRev > 0 ? ($cumulative / $totalRev) * 100 : 0;
             $class = 'C';
-            if ($pct <= 70) $class = 'A';
-            elseif ($pct <= 90) $class = 'B';
+            if ($pct <= 70) {
+                $class = 'A';
+            } elseif ($pct <= 90) {
+                $class = 'B';
+            }
             $this->abcAnalysis[] = [
                 'product_name' => $item->product_name,
                 'total_qty' => (int) $item->total_qty,
@@ -764,6 +787,7 @@ class Index extends Component
                 $daysUntilMin = $dailyRate > 0 && $p->min_stock > 0
                     ? floor(($p->stock_quantity - $p->min_stock) / $dailyRate)
                     : 999;
+
                 return [
                     'name' => $p->name,
                     'reference' => $p->reference,
@@ -816,7 +840,7 @@ class Index extends Component
 
         $callback = function () use ($reportType, $companyId, $from, $to, $cashIn, $cashOut, $currentPeriod, $previousPeriod, $stockoutRate) {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             switch ($reportType) {
                 case 'sales':
@@ -827,14 +851,18 @@ class Index extends Component
                             ->where('sold_at', '>=', $from)->where('sold_at', '<=', $to);
                     })->select('product_name', DB::raw('SUM(quantity) as qty'), DB::raw('SUM(subtotal) as rev'))
                         ->groupBy('product_name')->orderByDesc('rev')->get();
-                    foreach ($items as $i) fputcsv($handle, [$i->product_name, (float) $i->qty, (float) $i->rev]);
+                    foreach ($items as $i) {
+                        fputcsv($handle, [$i->product_name, (float) $i->qty, (float) $i->rev]);
+                    }
                     break;
 
                 case 'stock':
                     fputcsv($handle, ['Produit', 'Référence', 'Stock', 'Min', 'Prix achat', 'Prix vente']);
                     $products = Product::where('company_id', $companyId)->where('is_stockable', true)
                         ->orderBy('name')->get(['name', 'reference', 'stock_quantity', 'min_stock', 'purchase_price', 'sale_price']);
-                    foreach ($products as $p) fputcsv($handle, [$p->name, $p->reference, (float) $p->stock_quantity, (float) $p->min_stock, (float) $p->purchase_price, (float) $p->sale_price]);
+                    foreach ($products as $p) {
+                        fputcsv($handle, [$p->name, $p->reference, (float) $p->stock_quantity, (float) $p->min_stock, (float) $p->purchase_price, (float) $p->sale_price]);
+                    }
                     break;
 
                 case 'purchases':
@@ -843,7 +871,9 @@ class Index extends Component
                         ->where('created_at', '>=', $from)->where('created_at', '<=', $to)
                         ->select('supplier_id', DB::raw('COUNT(*) as total'), DB::raw('SUM(total) as amount'))
                         ->groupBy('supplier_id')->with('supplier:id,name')->get();
-                    foreach ($data as $d) fputcsv($handle, [$d->supplier->name ?? 'N/A', $d->total, (float) $d->amount]);
+                    foreach ($data as $d) {
+                        fputcsv($handle, [$d->supplier->name ?? 'N/A', $d->total, (float) $d->amount]);
+                    }
                     break;
 
                 case 'financial':
@@ -893,6 +923,7 @@ class Index extends Component
         }
 
         $pdf = Pdf::loadView('livewire.pages.reports.export-pdf', $data);
+
         return $pdf->download("rapport_{$reportType}_{$this->dateFrom}_{$this->dateTo}.pdf");
     }
 
@@ -905,13 +936,13 @@ class Index extends Component
         $html = '<html xmlns:o="http://www.w3.org/TR/REC-html40" xmlns:x="urn:schemas-microsoft-com:office:excel">
             <head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Rapport</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
             <style>td,th{padding:4px 8px;border:1px solid #ccc;font-size:11px;} th{background:#f0f0f0;font-weight:bold;}</style></head>
-            <body><h2>Rapport ' . ucfirst($reportType) . '</h2>
-            <p>' . $companyName . ' — ' . $from . ' au ' . $to . '</p>';
+            <body><h2>Rapport '.ucfirst($reportType).'</h2>
+            <p>'.$companyName.' — '.$from.' au '.$to.'</p>';
 
         if ($reportType === 'sales' && count($this->salesByProduct) > 0) {
             $html .= '<table><tr><th>Produit</th><th>Quantité</th><th>Revenu</th></tr>';
             foreach ($this->salesByProduct as $p) {
-                $html .= '<tr><td>' . e($p['product_name']) . '</td><td>' . (int) $p['total_qty'] . '</td><td>' . number_format($p['total_revenue'], 0, ',', ' ') . '</td></tr>';
+                $html .= '<tr><td>'.e($p['product_name']).'</td><td>'.(int) $p['total_qty'].'</td><td>'.number_format($p['total_revenue'], 0, ',', ' ').'</td></tr>';
             }
             $html .= '</table>';
         }
@@ -919,8 +950,10 @@ class Index extends Component
         if ($reportType === 'stock' && count($this->stockState) > 0) {
             $html .= '<table><tr><th>Produit</th><th>Stock</th><th>Min</th><th>Prix achat</th></tr>';
             foreach ($this->stockState as $p) {
-                if (isset($p['_summary'])) continue;
-                $html .= '<tr><td>' . e($p['name'] ?? '') . '</td><td>' . number_format($p['stock_quantity'] ?? 0, 2, ',', ' ') . '</td><td>' . number_format($p['min_stock'] ?? 0, 2, ',', ' ') . '</td><td>' . number_format($p['purchase_price'] ?? 0, 0, ',', ' ') . '</td></tr>';
+                if (isset($p['_summary'])) {
+                    continue;
+                }
+                $html .= '<tr><td>'.e($p['name'] ?? '').'</td><td>'.number_format($p['stock_quantity'] ?? 0, 2, ',', ' ').'</td><td>'.number_format($p['min_stock'] ?? 0, 2, ',', ' ').'</td><td>'.number_format($p['purchase_price'] ?? 0, 0, ',', ' ').'</td></tr>';
             }
             $html .= '</table>';
         }
@@ -928,24 +961,24 @@ class Index extends Component
         if ($reportType === 'purchases' && count($this->purchaseBySupplier) > 0) {
             $html .= '<table><tr><th>Fournisseur</th><th>Commandes</th><th>Montant</th></tr>';
             foreach ($this->purchaseBySupplier as $s) {
-                $html .= '<tr><td>' . e($s['supplier']['name'] ?? 'N/A') . '</td><td>' . $s['total_orders'] . '</td><td>' . number_format($s['total_amount'], 0, ',', ' ') . '</td></tr>';
+                $html .= '<tr><td>'.e($s['supplier']['name'] ?? 'N/A').'</td><td>'.$s['total_orders'].'</td><td>'.number_format($s['total_amount'], 0, ',', ' ').'</td></tr>';
             }
             $html .= '</table>';
         }
 
         if ($reportType === 'financial') {
             $html .= '<table><tr><th>Indicateur</th><th>Valeur</th></tr>';
-            $html .= '<tr><td>Encaissements</td><td>' . number_format($this->cashSummary['total_in'] ?? 0, 0, ',', ' ') . '</td></tr>';
-            $html .= '<tr><td>Décaissements</td><td>' . number_format($this->cashSummary['total_out'] ?? 0, 0, ',', ' ') . '</td></tr>';
-            $html .= '<tr><td>Bénéfice brut</td><td>' . number_format($this->cashSummary['gross_profit'] ?? 0, 0, ',', ' ') . '</td></tr>';
-            $html .= '<tr><td>Marge brute</td><td>' . ($this->cashSummary['gross_margin_pct'] ?? 0) . '%</td></tr>';
+            $html .= '<tr><td>Encaissements</td><td>'.number_format($this->cashSummary['total_in'] ?? 0, 0, ',', ' ').'</td></tr>';
+            $html .= '<tr><td>Décaissements</td><td>'.number_format($this->cashSummary['total_out'] ?? 0, 0, ',', ' ').'</td></tr>';
+            $html .= '<tr><td>Bénéfice brut</td><td>'.number_format($this->cashSummary['gross_profit'] ?? 0, 0, ',', ' ').'</td></tr>';
+            $html .= '<tr><td>Marge brute</td><td>'.($this->cashSummary['gross_margin_pct'] ?? 0).'%</td></tr>';
             $html .= '</table>';
         }
 
         if ($reportType === 'analysis' && count($this->abcAnalysis) > 0) {
             $html .= '<h3>Analyse ABC</h3><table><tr><th>Classe</th><th>Produit</th><th>%</th><th>Cumul</th></tr>';
             foreach ($this->abcAnalysis as $a) {
-                $html .= '<tr><td>' . $a['class'] . '</td><td>' . e($a['product_name']) . '</td><td>' . $a['percent'] . '%</td><td>' . $a['cumulative'] . '%</td></tr>';
+                $html .= '<tr><td>'.$a['class'].'</td><td>'.e($a['product_name']).'</td><td>'.$a['percent'].'%</td><td>'.$a['cumulative'].'%</td></tr>';
             }
             $html .= '</table>';
         }

@@ -72,7 +72,7 @@ class EmecfSyncService
             // Step 1: Submit invoice to e-MECeF
             $result = $this->emecfService->submitInvoice($payload);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 Log::error('e-MECeF submission failed', [
                     'invoice_id' => $invoice->id,
                     'error' => $result['error'] ?? 'Unknown error',
@@ -87,7 +87,7 @@ class EmecfSyncService
             $uid = $result['data']['uid'] ?? null;
             $localId = $result['data']['local_id'] ?? null;
 
-            if (!$uid) {
+            if (! $uid) {
                 return [
                     'success' => false,
                     'message' => 'Aucun UID reçu de l\'API e-MECeF.',
@@ -97,7 +97,7 @@ class EmecfSyncService
             // Step 2: Confirm invoice
             $confirmResult = $this->emecfService->finalizeInvoice($uid, 'confirm');
 
-            if (!$confirmResult['success']) {
+            if (! $confirmResult['success']) {
                 Log::error('e-MECeF confirmation failed', [
                     'invoice_id' => $invoice->id,
                     'uid' => $uid,
@@ -114,7 +114,7 @@ class EmecfSyncService
 
                 return [
                     'success' => false,
-                    'message' => 'Facture soumise mais non confirmée : ' . ($confirmResult['error'] ?? 'Erreur inconnue'),
+                    'message' => 'Facture soumise mais non confirmée : '.($confirmResult['error'] ?? 'Erreur inconnue'),
                 ];
             }
 
@@ -153,7 +153,7 @@ class EmecfSyncService
 
             return [
                 'success' => false,
-                'message' => 'Exception lors de la synchronisation : ' . $e->getMessage(),
+                'message' => 'Exception lors de la synchronisation : '.$e->getMessage(),
             ];
         }
     }

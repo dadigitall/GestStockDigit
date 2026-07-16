@@ -3,10 +3,10 @@
 namespace App\Livewire\Pages\Imports;
 
 use App\Services\ImportService;
-use Livewire\Component;
-use Livewire\WithFileUploads;
 use Livewire\Attributes\Sessionable;
 use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Title('Import de données')]
 class Index extends Component
@@ -14,11 +14,17 @@ class Index extends Component
     use WithFileUploads;
 
     public string $step = 'select';
+
     public string $entity = '';
+
     public $file = null;
+
     public array $entityOptions = [];
+
     public array $preview = [];
+
     public array $report = [];
+
     public ?array $validationResult = null;
 
     #[Sessionable(key: 'import_entity')]
@@ -69,8 +75,9 @@ class Index extends Component
 
     public function confirm(ImportService $importService)
     {
-        if (!$this->validationResult) {
+        if (! $this->validationResult) {
             session()->flash('error', 'Aucune donnée à importer.');
+
             return;
         }
 
@@ -98,7 +105,7 @@ class Index extends Component
     public function downloadTemplate(ImportService $importService)
     {
         return response()->streamDownload(
-            fn() => print($importService->generateTemplateCsv($this->entity)),
+            fn () => print ($importService->generateTemplateCsv($this->entity)),
             "modele_{$this->entity}.csv",
             ['Content-Type' => 'text/csv; charset=UTF-8']
         );

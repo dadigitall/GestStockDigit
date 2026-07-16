@@ -2,9 +2,9 @@
 
 // Routes e-MECeF - À inclure dans routes/api.php
 
+use Codianselme\LaraSygmef\Http\Controllers\EmecfController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Codianselme\LaraSygmef\Http\Controllers\EmecfController;
 
 /*
 |--------------------------------------------------------------------------
@@ -88,6 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Finaliser une facture
         Route::put('/{uid}/{action}', function (Request $request, string $uid, string $action) {
             $request->merge(['action' => $action]);
+
             return app(EmecfController::class)->finalizeInvoice($request, $uid);
         });
 

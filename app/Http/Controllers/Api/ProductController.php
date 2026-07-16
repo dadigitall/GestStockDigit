@@ -6,7 +6,6 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController
@@ -61,7 +60,7 @@ class ProductController
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'reference' => 'nullable|string|max:100|unique:products,reference,NULL,id,company_id,' . $request->user()->company_id,
+            'reference' => 'nullable|string|max:100|unique:products,reference,NULL,id,company_id,'.$request->user()->company_id,
             'barcode' => 'nullable|string|max:100',
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
@@ -86,7 +85,7 @@ class ProductController
         $data['company_id'] = $request->user()->company_id;
 
         if (empty($data['reference'])) {
-            $data['reference'] = 'PROD-' . strtoupper(uniqid());
+            $data['reference'] = 'PROD-'.strtoupper(uniqid());
         }
 
         $product = Product::create($data);
