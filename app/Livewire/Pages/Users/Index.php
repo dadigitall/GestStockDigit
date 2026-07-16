@@ -106,6 +106,7 @@ class Index extends Component
             'store_id' => ['nullable', Rule::exists('stores', 'id')->where('company_id', $companyId)],
             'status' => 'required|in:active,inactive,suspended',
             'selectedRoles' => 'array',
+            'selectedRoles.*' => ['string', Rule::in($this->assignableRoleNames())],
         ];
 
         if ($this->editingUser) {
@@ -145,6 +146,22 @@ class Index extends Component
         }
 
         $this->resetForm();
+    }
+
+    /**
+     * Rôles que l'utilisateur courant a le droit d'attribuer. Les rôles privilégiés
+     * (Super Admin, Admin) ne peuvent être attribués que par quelqu'un qui les détient,
+     * empêchant l'escalade de privilèges via la gestion des utilisateurs.
+     */
+    private function assignableRoleNames(): array
+    {
+        $roles = Role::pluck('name');
+
+        if (! auth()->user()->hasRole('Super Admin')) {
+            $roles = $roles->reject(fn ($r) => in_array($r, ['Super Admin', 'Admin'], true));
+        }
+
+        return $roles->values()->toArray();
     }
 
     public function resetForm()

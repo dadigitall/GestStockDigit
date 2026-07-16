@@ -822,6 +822,20 @@ class Index extends Component
             ->get()->toArray();
     }
 
+    /**
+     * Neutralise l'injection de formule CSV (cellule commençant par = + - @).
+     */
+    private function csvCell($value): string
+    {
+        $value = (string) $value;
+
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
+    }
+
     public function exportCsv(string $reportType): StreamedResponse
     {
         $companyId = auth()->user()->company_id;
@@ -854,7 +868,7 @@ class Index extends Component
                     })->select('product_name', DB::raw('SUM(quantity) as qty'), DB::raw('SUM(subtotal) as rev'))
                         ->groupBy('product_name')->orderByDesc('rev')->get();
                     foreach ($items as $i) {
-                        fputcsv($handle, [$i->product_name, (float) $i->qty, (float) $i->rev]);
+                        fputcsv($handle, [$this->csvCell($i->product_name), (float) $i->qty, (float) $i->rev]);
                     }
                     break;
 
@@ -863,7 +877,7 @@ class Index extends Component
                     $products = Product::where('company_id', $companyId)->where('is_stockable', true)
                         ->orderBy('name')->get(['name', 'reference', 'stock_quantity', 'min_stock', 'purchase_price', 'sale_price']);
                     foreach ($products as $p) {
-                        fputcsv($handle, [$p->name, $p->reference, (float) $p->stock_quantity, (float) $p->min_stock, (float) $p->purchase_price, (float) $p->sale_price]);
+                        fputcsv($handle, [$this->csvCell($p->name), $this->csvCell($p->reference), (float) $p->stock_quantity, (float) $p->min_stock, (float) $p->purchase_price, (float) $p->sale_price]);
                     }
                     break;
 
@@ -874,7 +888,7 @@ class Index extends Component
                         ->select('supplier_id', DB::raw('COUNT(*) as total'), DB::raw('SUM(total) as amount'))
                         ->groupBy('supplier_id')->with('supplier:id,name')->get();
                     foreach ($data as $d) {
-                        fputcsv($handle, [$d->supplier->name ?? 'N/A', $d->total, (float) $d->amount]);
+                        fputcsv($handle, [$this->csvCell($d->supplier->name ?? 'N/A'), $d->total, (float) $d->amount]);
                     }
                     break;
 

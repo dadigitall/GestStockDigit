@@ -9,7 +9,9 @@ use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Spatie\Permission\Models\Role;
 
 class ImportService
 {
@@ -454,20 +456,36 @@ class ImportService
             return false;
         }
 
-        User::create([
+        // Whitelist des rôles assignables à l'import : jamais de rôle privilégié,
+        // et le rôle doit exister. Un rôle invalide fait échouer la ligne (pas de
+        // compte orphelin, pas d'escalade de privilèges via CSV).
+        $role = null;
+        if (! empty($data['role'])) {
+            $privileged = ['Super Admin', 'Admin'];
+            $exists = Role::where('name', $data['role'])->exists();
+            if (! $exists || in_array($data['role'], $privileged, true)) {
+                return false;
+            }
+            $role = $data['role'];
+        }
+
+        // Pas de mot de passe par défaut connu ('password') : génère un secret aléatoire
+        // si aucun n'est fourni (l'utilisateur passera par la réinitialisation).
+        $password = ! empty($data['password']) ? $data['password'] : Str::password(16);
+
+        $user = User::create([
             'company_id' => $companyId,
             'name' => $data['name'] ?? '',
             'email' => $data['email'] ?? '',
-            'password' => Hash::make($data['password'] ?? 'password'),
+            'password' => Hash::make($password),
             'first_name' => $data['first_name'] ?? null,
             'last_name' => $data['last_name'] ?? null,
             'phone' => $data['phone'] ?? null,
             'is_active' => filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN),
         ]);
 
-        if (! empty($data['role'])) {
-            $user = User::where('email', $data['email'])->first();
-            $user?->assignRole($data['role']);
+        if ($role) {
+            $user->assignRole($role);
         }
 
         return true;

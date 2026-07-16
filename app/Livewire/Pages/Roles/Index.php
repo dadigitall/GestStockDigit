@@ -53,6 +53,14 @@ class Index extends Component
 
     public function save()
     {
+        // Le rôle Super Admin ne peut être modifié que par un Super Admin
+        // (empêche un admin d'entreprise de réécrire les permissions du rôle racine).
+        if ($this->editingRole && $this->editingRole->name === 'Super Admin' && ! auth()->user()->hasRole('Super Admin')) {
+            session()->flash('error', 'Le rôle Super Admin ne peut être modifié que par un Super Admin.');
+
+            return;
+        }
+
         $this->validate([
             'name' => 'required|string|max:255|unique:roles,name,'.($this->editingRole?->id ?? ''),
         ]);

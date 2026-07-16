@@ -220,14 +220,30 @@ class ExportController extends Controller
         return Response::streamDownload(function () use ($headers, $rows) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, $headers);
+            fputcsv($output, array_map([$this, 'sanitizeCsvCell'], $headers));
             foreach ($rows as $row) {
-                fputcsv($output, $row);
+                fputcsv($output, array_map([$this, 'sanitizeCsvCell'], $row));
             }
             fclose($output);
         }, "export_{$name}_".now()->format('Ymd_His').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Neutralise l'injection de formule CSV : une cellule commençant par = + - @
+     * (ou tab/retour) est préfixée d'une apostrophe pour ne pas être exécutée par
+     * Excel/LibreOffice.
+     */
+    protected function sanitizeCsvCell($value): string
+    {
+        $value = (string) $value;
+
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     protected function xls(string $name, array $headers, array $rows): \Illuminate\Http\Response
