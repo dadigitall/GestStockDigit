@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Inter', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="headerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="#f8fafc"/>
+  <!-- Sidebar -->
+  <rect x="0" y="0" width="260" height="800" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="16" y="16" width="40" height="40" rx="10" fill="url(#headerGrad)"/>
+  <text x="66" y="34" font-size="15" font-weight="700" fill="#0f172a">GestStock</text>
+  <text x="66" y="48" font-size="7" fill="#94a3b8" font-weight="600" letter-spacing="2">PRO &middot; V2.4</text>
+  <rect x="10" y="68" width="240" height="36" rx="8" fill="#eef2ff"/>
+  <rect x="10" y="76" width="3" height="20" rx="2" fill="#6366f1"/>
+  <text x="44" y="90" font-size="12" fill="#6366f1" font-weight="600">Produits</text>
+  <g fill="#64748b" font-size="12" font-weight="500">
+    <text x="44" y="130">Vue d'ensemble</text>
+    <text x="44" y="166">Point de vente</text>
+    <text x="44" y="202">Ventes en gros</text>
+    <text x="44" y="238">Cat&eacute;gories</text>
+    <line x1="16" y1="258" x2="244" y2="258" stroke="#f1f5f9" stroke-width="1"/>
+    <text x="44" y="284">Stocks</text>
+    <text x="44" y="320">Transferts</text>
+  </g>
+  <!-- Header -->
+  <text x="290" y="44" font-size="22" font-weight="700" fill="#0f172a">Produits</text>
+  <rect x="1060" y="28" width="84" height="34" rx="8" fill="#6366f1"/>
+  <text x="1080" y="50" font-size="12" fill="#fff" font-weight="600">+ Nouveau</text>
+  <circle cx="1200" cy="40" r="14" fill="#6366f1"/>
+  <text x="1200" y="45" font-size="10" fill="#fff" font-weight="600" text-anchor="middle">AD</text>
+  <!-- Search + filters -->
+  <rect x="290" y="70" width="380" height="36" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="310" y="93" font-size="12" fill="#94a3b8">Rechercher un produit...</text>
+  <rect x="684" y="70" width="120" height="36" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="704" y="93" font-size="12" fill="#64748b">Cat&eacute;gorie</text>
+  <rect x="818" y="70" width="100" height="36" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="838" y="93" font-size="12" fill="#64748b">Statut</text>
+  <!-- Stats bar -->
+  <rect x="290" y="120" width="96" height="56" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="310" y="145" font-size="18" font-weight="700" fill="#0f172a">1 247</text>
+  <text x="310" y="163" font-size="10" fill="#94a3b8">Total produits</text>
+  <rect x="398" y="120" width="96" height="56" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="418" y="145" font-size="18" font-weight="700" fill="#16a34a">892</text>
+  <text x="418" y="163" font-size="10" fill="#94a3b8">En stock</text>
+  <rect x="506" y="120" width="96" height="56" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="526" y="145" font-size="18" font-weight="700" fill="#d97706">352</text>
+  <text x="526" y="163" font-size="10" fill="#94a3b8">Stock bas</text>
+  <rect x="614" y="120" width="96" height="56" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="634" y="145" font-size="18" font-weight="700" fill="#ef4444">3</text>
+  <text x="634" y="163" font-size="10" fill="#94a3b8">Rupture</text>
+  <!-- Product table -->
+  <rect x="290" y="190" width="970" height="588" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <g font-size="11">
+    <!-- Table header -->
+    <rect x="290" y="190" width="970" height="36" rx="12" fill="#f8fafc"/>
+    <rect x="290" y="214" width="970" height="12" fill="#f8fafc"/>
+    <text x="310" y="213" font-weight="600" fill="#64748b">Produit</text>
+    <text x="530" y="213" font-weight="600" fill="#64748b">R&eacute;f.</text>
+    <text x="630" y="213" font-weight="600" fill="#64748b">Cat&eacute;gorie</text>
+    <text x="760" y="213" font-weight="600" fill="#64748b">Prix vente</text>
+    <text x="880" y="213" font-weight="600" fill="#64748b">Stock</text>
+    <text x="1000" y="213" font-weight="600" fill="#64748b">Statut</text>
+  </g>
+  <!-- Table rows -->
+  <g font-size="11">
+    <line x1="290" y1="226" x2="1260" y2="226" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="234" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="254" fill="#0f172a" font-weight="500">Lait Premium 1L</text>
+    <text x="530" y="254" fill="#64748b">LAIT-001</text>
+    <text x="630" y="254" fill="#64748b">Produits laitiers</text>
+    <text x="760" y="254" fill="#0f172a" font-weight="500">4 500 F</text>
+    <text x="880" y="254" fill="#0f172a" font-weight="500">48</text>
+    <rect x="990" y="244" width="60" height="20" rx="6" fill="#dcfce7"/>
+    <text x="1006" y="258" font-size="10" fill="#166534">En stock</text>
+
+    <line x1="290" y1="278" x2="1260" y2="278" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="286" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="306" fill="#0f172a" font-weight="500">Pain de Mie 500g</text>
+    <text x="530" y="306" fill="#64748b">PAIN-002</text>
+    <text x="630" y="306" fill="#64748b">Boulangerie</text>
+    <text x="760" y="306" fill="#0f172a" font-weight="500">1 200 F</text>
+    <text x="880" y="306" fill="#ef4444" font-weight="500">0</text>
+    <rect x="990" y="296" width="60" height="20" rx="6" fill="#fef2f2"/>
+    <text x="1006" y="310" font-size="10" fill="#991b1b">Rupture</text>
+
+    <line x1="290" y1="330" x2="1260" y2="330" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="338" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="358" fill="#0f172a" font-weight="500">Huile V&eacute;g&eacute;tale 2L</text>
+    <text x="530" y="358" fill="#64748b">HUILE-003</text>
+    <text x="630" y="358" fill="#64748b">&Eacute;picerie</text>
+    <text x="760" y="358" fill="#0f172a" font-weight="500">3 800 F</text>
+    <text x="880" y="358" fill="#0f172a" font-weight="500">124</text>
+    <rect x="990" y="348" width="60" height="20" rx="6" fill="#dcfce7"/>
+    <text x="1006" y="362" font-size="10" fill="#166534">En stock</text>
+
+    <line x1="290" y1="382" x2="1260" y2="382" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="390" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="410" fill="#0f172a" font-weight="500">Riz Parfum&eacute; 5kg</text>
+    <text x="530" y="410" fill="#64748b">RIZ-004</text>
+    <text x="630" y="410" fill="#64748b">&Eacute;picerie</text>
+    <text x="760" y="410" fill="#0f172a" font-weight="500">6 500 F</text>
+    <text x="880" y="410" fill="#d97706" font-weight="500">4</text>
+    <rect x="990" y="400" width="80" height="20" rx="6" fill="#fef3c7"/>
+    <text x="1002" y="414" font-size="10" fill="#92400e">Stock bas</text>
+
+    <line x1="290" y1="434" x2="1260" y2="434" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="442" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="462" fill="#0f172a" font-weight="500">Sucre Blanc 1kg</text>
+    <text x="530" y="462" fill="#64748b">SUCRE-005</text>
+    <text x="630" y="462" fill="#64748b">&Eacute;picerie</text>
+    <text x="760" y="462" fill="#0f172a" font-weight="500">1 800 F</text>
+    <text x="880" y="462" fill="#d97706" font-weight="500">6</text>
+    <rect x="990" y="452" width="80" height="20" rx="6" fill="#fef3c7"/>
+    <text x="1002" y="466" font-size="10" fill="#92400e">Stock bas</text>
+
+    <line x1="290" y1="486" x2="1260" y2="486" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="494" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="514" fill="#0f172a" font-weight="500">Jus d'Orange 1L</text>
+    <text x="530" y="514" fill="#64748b">JUS-006</text>
+    <text x="630" y="514" fill="#64748b">Boissons</text>
+    <text x="760" y="514" fill="#0f172a" font-weight="500">2 500 F</text>
+    <text x="880" y="514" fill="#ef4444" font-weight="500">0</text>
+    <rect x="990" y="504" width="60" height="20" rx="6" fill="#fef2f2"/>
+    <text x="1006" y="518" font-size="10" fill="#991b1b">Rupture</text>
+
+    <line x1="290" y1="538" x2="1260" y2="538" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="546" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="566" fill="#0f172a" font-weight="500">Farine de Bl&eacute; 5kg</text>
+    <text x="530" y="566" fill="#64748b">FAR-007</text>
+    <text x="630" y="566" fill="#64748b">Boulangerie</text>
+    <text x="760" y="566" fill="#0f172a" font-weight="500">2 200 F</text>
+    <text x="880" y="566" fill="#0f172a" font-weight="500">86</text>
+    <rect x="990" y="556" width="60" height="20" rx="6" fill="#dcfce7"/>
+    <text x="1006" y="570" font-size="10" fill="#166534">En stock</text>
+
+    <line x1="290" y1="590" x2="1260" y2="590" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="598" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="618" fill="#0f172a" font-weight="500">P&acirc;te Tomate 400g</text>
+    <text x="530" y="618" fill="#64748b">PT-008</text>
+    <text x="630" y="618" fill="#64748b">Conserve</text>
+    <text x="760" y="618" fill="#0f172a" font-weight="500">950 F</text>
+    <text x="880" y="618" fill="#0f172a" font-weight="500">230</text>
+    <rect x="990" y="608" width="60" height="20" rx="6" fill="#dcfce7"/>
+    <text x="1006" y="622" font-size="10" fill="#166534">En stock</text>
+
+    <line x1="290" y1="642" x2="1260" y2="642" stroke="#f1f5f9" stroke-width="1"/>
+    <rect x="298" y="650" width="32" height="32" rx="6" fill="#f1f5f9"/>
+    <text x="340" y="670" fill="#0f172a" font-weight="500">Yaourt Nature 125g</text>
+    <text x="530" y="670" fill="#64748b">YA-009</text>
+    <text x="630" y="670" fill="#64748b">Produits laitiers</text>
+    <text x="760" y="670" fill="#0f172a" font-weight="500">600 F</text>
+    <text x="880" y="670" fill="#ef4444" font-weight="500">0</text>
+    <rect x="990" y="660" width="60" height="20" rx="6" fill="#fef2f2"/>
+    <text x="1006" y="674" font-size="10" fill="#991b1b">Rupture</text>
+  </g>
+</svg>

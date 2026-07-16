@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Inter', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="headerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="#f8fafc"/>
+  <!-- Sidebar -->
+  <rect x="0" y="0" width="260" height="800" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="16" y="16" width="40" height="40" rx="10" fill="url(#headerGrad)"/>
+  <text x="66" y="34" font-size="15" font-weight="700" fill="#0f172a">GestStock</text>
+  <text x="66" y="48" font-size="7" fill="#94a3b8" font-weight="600" letter-spacing="2">PRO &middot; V2.4</text>
+  <rect x="10" y="68" width="240" height="36" rx="8" fill="#eef2ff"/>
+  <rect x="10" y="76" width="3" height="20" rx="2" fill="#6366f1"/>
+  <text x="44" y="90" font-size="12" fill="#6366f1" font-weight="600">Point de vente</text>
+  <g fill="#64748b" font-size="12" font-weight="500">
+    <text x="44" y="130">Vue d'ensemble</text>
+    <text x="44" y="166">Ventes en gros</text>
+    <text x="44" y="202">Produits</text>
+    <text x="44" y="238">Cat&eacute;gories</text>
+    <line x1="16" y1="258" x2="244" y2="258" stroke="#f1f5f9" stroke-width="1"/>
+    <text x="44" y="284">Stocks</text>
+    <text x="44" y="320">Transferts</text>
+    <text x="44" y="356">Caisses</text>
+  </g>
+  <!-- Top bar -->
+  <text x="290" y="44" font-size="22" font-weight="700" fill="#0f172a">Point de vente</text>
+  <rect x="700" y="26" width="200" height="28" rx="6" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="720" y="45" font-size="11" fill="#4338ca" font-weight="500">Caisse Principale &mdash; Ouverte</text>
+  <circle cx="1120" cy="40" r="14" fill="#6366f1"/>
+  <text x="1120" y="45" font-size="10" fill="#fff" font-weight="600" text-anchor="middle">AD</text>
+  <!-- Product search -->
+  <rect x="290" y="64" width="600" height="42" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="310" y="90" font-size="13" fill="#94a3b8">Rechercher un produit par nom ou code-barres...</text>
+  <!-- Category pills -->
+  <rect x="290" y="118" width="80" height="30" rx="15" fill="#6366f1"/>
+  <text x="310" y="137" font-size="11" fill="#fff" font-weight="500">Tous</text>
+  <rect x="378" y="118" width="80" height="30" rx="15" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="398" y="137" font-size="11" fill="#64748b">Alimentation</text>
+  <rect x="466" y="118" width="70" height="30" rx="15" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="486" y="137" font-size="11" fill="#64748b">Boissons</text>
+  <rect x="544" y="118" width="60" height="30" rx="15" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="564" y="137" font-size="11" fill="#64748b">Laitage</text>
+  <rect x="612" y="118" width="70" height="30" rx="15" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="632" y="137" font-size="11" fill="#64748b">&Eacute;picerie</text>
+  <!-- Product grid -->
+  <g>
+    <rect x="290" y="162" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="304" y="172" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="304" y="248" font-size="12" font-weight="500" fill="#0f172a">Lait Premium</text>
+    <text x="304" y="264" font-size="11" fill="#6366f1" font-weight="600">4 500 F</text>
+    <rect x="380" y="248" width="20" height="16" rx="4" fill="#fef2f2"/><text x="384" y="260" font-size="8" fill="#ef4444">-12%</text>
+
+    <rect x="438" y="162" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="452" y="172" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="452" y="248" font-size="12" font-weight="500" fill="#0f172a">Pain Mie 500g</text>
+    <text x="452" y="264" font-size="11" fill="#0f172a" font-weight="600">1 200 F</text>
+
+    <rect x="586" y="162" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="600" y="172" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="600" y="248" font-size="12" font-weight="500" fill="#0f172a">Huile Vegetale</text>
+    <text x="600" y="264" font-size="11" fill="#0f172a" font-weight="600">3 800 F</text>
+
+    <rect x="734" y="162" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="748" y="172" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="748" y="248" font-size="12" font-weight="500" fill="#0f172a">Riz Parfume 5kg</text>
+    <text x="748" y="264" font-size="11" fill="#0f172a" font-weight="600">6 500 F</text>
+
+    <rect x="290" y="312" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="304" y="322" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="304" y="398" font-size="12" font-weight="500" fill="#0f172a">Sucre Blanc 1kg</text>
+    <text x="304" y="414" font-size="11" fill="#0f172a" font-weight="600">1 800 F</text>
+
+    <rect x="438" y="312" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="452" y="322" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="452" y="398" font-size="12" font-weight="500" fill="#0f172a">Jus Orange 1L</text>
+    <text x="452" y="414" font-size="11" fill="#0f172a" font-weight="600">2 500 F</text>
+
+    <rect x="586" y="312" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="600" y="322" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="600" y="398" font-size="12" font-weight="500" fill="#0f172a">Farine B&eacute;tail</text>
+    <text x="600" y="414" font-size="11" fill="#0f172a" font-weight="600">2 200 F</text>
+
+    <rect x="734" y="312" width="136" height="136" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="748" y="322" width="108" height="60" rx="8" fill="#f1f5f9"/>
+    <text x="748" y="398" font-size="12" font-weight="500" fill="#0f172a">Pate Tomate</text>
+    <text x="748" y="414" font-size="11" fill="#0f172a" font-weight="600">950 F</text>
+  </g>
+  <!-- Cart panel -->
+  <rect x="890" y="64" width="370" height="712" rx="12" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="910" y="92" font-size="15" font-weight="700" fill="#0f172a">Panier</text>
+  <rect x="1040" y="76" width="100" height="22" rx="6" fill="#f1f5f9"/>
+  <text x="1050" y="91" font-size="10" fill="#64748b">Client: Marc K.</text>
+  <!-- Cart items -->
+  <rect x="904" y="110" width="342" height="1" fill="#e2e8f0"/>
+  <g font-size="12">
+    <text x="910" y="140" fill="#0f172a" font-weight="500">Lait Premium 1L</text>
+    <text x="910" y="158" fill="#94a3b8" font-size="11">Prix: 4 500 F</text>
+    <rect x="1070" y="134" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1084" y="152" fill="#0f172a" font-weight="600" text-anchor="middle">-</text>
+    <rect x="1104" y="134" width="36" height="26" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="1122" y="152" fill="#0f172a" font-weight="600" text-anchor="middle">2</text>
+    <rect x="1146" y="134" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1160" y="152" fill="#0f172a" font-weight="600" text-anchor="middle">+</text>
+    <text x="1200" y="152" fill="#0f172a" font-weight="600">9 000 F</text>
+
+    <line x1="910" y1="172" x2="1240" y2="172" stroke="#f1f5f9" stroke-width="1"/>
+
+    <text x="910" y="198" fill="#0f172a" font-weight="500">Pain Mie 500g</text>
+    <text x="910" y="216" fill="#94a3b8" font-size="11">Prix: 1 200 F</text>
+    <rect x="1070" y="192" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1084" y="210" fill="#0f172a" font-weight="600" text-anchor="middle">-</text>
+    <rect x="1104" y="192" width="36" height="26" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="1122" y="210" fill="#0f172a" font-weight="600" text-anchor="middle">1</text>
+    <rect x="1146" y="192" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1160" y="210" fill="#0f172a" font-weight="600" text-anchor="middle">+</text>
+    <text x="1200" y="210" fill="#0f172a" font-weight="600">1 200 F</text>
+
+    <line x1="910" y1="228" x2="1240" y2="228" stroke="#f1f5f9" stroke-width="1"/>
+
+    <text x="910" y="254" fill="#0f172a" font-weight="500">Jus Orange 1L</text>
+    <text x="910" y="272" fill="#94a3b8" font-size="11">Prix: 2 500 F</text>
+    <rect x="1070" y="248" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1084" y="266" fill="#0f172a" font-weight="600" text-anchor="middle">-</text>
+    <rect x="1104" y="248" width="36" height="26" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="1122" y="266" fill="#0f172a" font-weight="600" text-anchor="middle">3</text>
+    <rect x="1146" y="248" width="28" height="26" rx="6" fill="#f1f5f9"/>
+    <text x="1160" y="266" fill="#0f172a" font-weight="600" text-anchor="middle">+</text>
+    <text x="1200" y="266" fill="#0f172a" font-weight="600">7 500 F</text>
+
+    <line x1="910" y1="286" x2="1240" y2="286" stroke="#f1f5f9" stroke-width="1"/>
+  </g>
+  <!-- Discount -->
+  <rect x="904" y="306" width="342" height="90" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="918" y="328" font-size="11" fill="#64748b">Remise</text>
+  <rect x="1020" y="314" width="60" height="26" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1030" y="332" font-size="11" fill="#64748b">5%</text>
+  <rect x="1090" y="314" width="60" height="26" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1100" y="332" font-size="11" fill="#64748b">890 F</text>
+  <text x="918" y="368" font-size="11" fill="#64748b">Mode de paiement</text>
+  <rect x="1020" y="356" width="130" height="26" rx="6" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="1030" y="373" font-size="11" fill="#4338ca">Esp&egrave;ces</text>
+  <!-- Totals -->
+  <line x1="904" y1="412" x2="1246" y2="412" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="908" y="436" font-size="13" fill="#64748b">Sous-total</text>
+  <text x="1220" y="436" font-size="13" fill="#0f172a" font-weight="600" text-anchor="end">17 700 F</text>
+  <text x="908" y="462" font-size="13" fill="#64748b">Remise (5%)</text>
+  <text x="1220" y="462" font-size="13" fill="#ef4444" text-anchor="end">-890 F</text>
+  <text x="908" y="488" font-size="13" fill="#64748b">TVA (18%)</text>
+  <text x="1220" y="488" font-size="13" fill="#0f172a" text-anchor="end">3 186 F</text>
+  <line x1="904" y1="500" x2="1246" y2="500" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="908" y="530" font-size="18" font-weight="700" fill="#0f172a">Total</text>
+  <text x="1220" y="530" font-size="18" font-weight="700" fill="#6366f1" text-anchor="end">19 996 F</text>
+  <!-- Pay button -->
+  <rect x="904" y="554" width="342" height="50" rx="12" fill="#6366f1"/>
+  <text x="1075" y="585" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Payer 19 996 F</text>
+  <!-- Payment methods strip -->
+  <rect x="904" y="616" width="60" height="34" rx="8" fill="#f1f5f9"/>
+  <text x="920" y="637" font-size="10" fill="#0f172a" font-weight="500">&euro;sp&egrave;ces</text>
+  <rect x="972" y="616" width="60" height="34" rx="8" fill="#f1f5f9"/>
+  <text x="985" y="637" font-size="9" fill="#0f172a" font-weight="500">CB</text>
+  <rect x="1040" y="616" width="70" height="34" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="1052" y="637" font-size="8" fill="#4338ca" font-weight="500">Mobile Money</text>
+  <rect x="1118" y="616" width="60" height="34" rx="8" fill="#f1f5f9"/>
+  <text x="1130" y="637" font-size="9" fill="#0f172a" font-weight="500">Cr&eacute;dit</text>
+</svg>

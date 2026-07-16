@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('guide', [App\Http\Controllers\UserGuideController::class, 'index'])->name('guide.index');
     Route::get('dashboard', Dashboard::class)->name('dashboard');
     Route::get('products', Index::class)->name('products.index');
     Route::get('products/create', Form::class)->name('products.create');
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('imports', App\Livewire\Pages\Imports\Index::class)->name('imports.index');
     Route::get('exports', App\Livewire\Pages\Exports\Index::class)->name('exports.index');
     Route::get('exports/{type}/{format}', [App\Http\Controllers\ExportController::class, 'download'])->name('exports.download');
+    Route::get('inventories/{inventory}/export-csv', [App\Http\Controllers\InventoryPrintController::class, 'exportCsv'])->name('inventories.export-csv');
+    Route::get('inventories/{inventory}/export-excel', [App\Http\Controllers\InventoryPrintController::class, 'exportExcel'])->name('inventories.export-excel');
+    Route::get('inventories/{inventory}/export-pdf', [App\Http\Controllers\InventoryPrintController::class, 'exportPdf'])->name('inventories.export-pdf');
     Route::view('profile', 'profile')->name('profile');
 });
 
