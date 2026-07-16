@@ -8,6 +8,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Transfer;
 use App\Models\TransferItem;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -376,7 +377,18 @@ class Index extends Component
 
     public function saveShip()
     {
+        abort_unless(auth()->user()->can('create transfers'), 403);
+
         $transfer = $this->transferForCompany($this->shipTransferId);
+
+        // Idempotence : n'expédier qu'un transfert préparé (pas déjà expédié).
+        if ($transfer->status !== 'prepared') {
+            session()->flash('error', 'Ce transfert a déjà été expédié ou n\'est pas prêt.');
+
+            return;
+        }
+
+        $negativeStock = app(SettingsService::class)->isEnabled('negative_stock');
 
         DB::beginTransaction();
         try {
@@ -384,13 +396,24 @@ class Index extends Component
                 $item = $this->transferItemForCompany((int) $itemId, $transfer);
                 $shippedQty = (float) ($data['quantity_shipped'] ?? 0);
 
+                // Borne : ne pas expédier plus que la quantité demandée.
+                $shippedQty = min($shippedQty, (float) $item->quantity_requested);
+
                 if ($shippedQty <= 0) {
                     continue;
                 }
 
-                $product = $this->productForCompany($item->product_id);
+                // Verrou pessimiste : évite la survente en cas d'expéditions concurrentes.
+                $product = Product::where('company_id', $transfer->company_id)
+                    ->lockForUpdate()
+                    ->findOrFail($item->product_id);
                 $oldStock = $product->stock_quantity ?? 0;
-                $newStock = max(0, $oldStock - $shippedQty);
+
+                if (! $negativeStock && $shippedQty > $oldStock) {
+                    throw new \RuntimeException("Stock insuffisant pour expédier {$product->name} (disponible : {$oldStock}).");
+                }
+
+                $newStock = $oldStock - $shippedQty;
 
                 // Decrement source stock
                 $product->decrement('stock_quantity', $shippedQty);
@@ -476,7 +499,16 @@ class Index extends Component
 
     public function saveReceive()
     {
+        abort_unless(auth()->user()->can('create transfers'), 403);
+
         $transfer = $this->transferForCompany($this->receiveTransferId);
+
+        // Idempotence : ne réceptionner qu'un transfert expédié / en cours de réception.
+        if (! in_array($transfer->status, ['shipped', 'in_transit', 'partially_received'])) {
+            session()->flash('error', 'Ce transfert n\'est pas dans un état réceptionnable.');
+
+            return;
+        }
 
         DB::beginTransaction();
         try {
@@ -488,6 +520,9 @@ class Index extends Component
                 $receivedQty = (float) ($data['quantity_received'] ?? 0);
                 $shippedQty = (float) ($item->quantity_shipped ?? $item->quantity_requested);
 
+                // Borne : on ne peut pas recevoir plus que ce qui a été expédié.
+                $receivedQty = min($receivedQty, $shippedQty);
+
                 if ($receivedQty <= 0) {
                     $allFullyReceived = false;
 
@@ -496,8 +531,8 @@ class Index extends Component
 
                 $product = $this->productForCompany($item->product_id);
 
-                // Decrement transit stock
-                $product->decrement('transit_stock', min($receivedQty, $shippedQty));
+                // Tout le stock expédié quitte le transit (reçu + perdu).
+                $product->decrement('transit_stock', $shippedQty);
 
                 // Increment destination store pivot
                 $destPivot = ProductStore::firstOrCreate(
