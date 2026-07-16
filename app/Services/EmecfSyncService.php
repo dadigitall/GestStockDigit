@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use Codianselme\LaraSygmef\Services\EmecfService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class EmecfSyncService
@@ -19,6 +20,25 @@ class EmecfSyncService
      * @return array{success: bool, message: string, data?: array}
      */
     public function syncInvoice(Invoice $invoice): array
+    {
+        // Verrou anti-double-soumission (observer + commande + double-clic concurrents).
+        $lock = Cache::lock("emecf-sync-{$invoice->id}", 60);
+
+        if (! $lock->get()) {
+            return [
+                'success' => false,
+                'message' => 'Une synchronisation est déjà en cours pour cette facture.',
+            ];
+        }
+
+        try {
+            return $this->doSync($invoice->refresh());
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function doSync(Invoice $invoice): array
     {
         if ($invoice->isEmecfSynced()) {
             return [
@@ -46,6 +66,7 @@ class EmecfSyncService
             'ifu' => config('emecf.default_ifu'),
             'type' => 'FV', // Facture de Vente
             'operator' => [
+                'id' => $invoice->user_id, // évite un fallback auth() en contexte queue
                 'name' => $invoice->user?->name ?? 'Opérateur',
             ],
             'client' => [
@@ -57,8 +78,8 @@ class EmecfSyncService
             'items' => $items->map(fn (InvoiceItem $item) => [
                 'name' => $item->product_name,
                 'price' => (float) $item->unit_price,
-                'quantity' => (int) $item->quantity,
-                'taxGroup' => 'B', // B = 18% TVA (Benin standard)
+                'quantity' => (float) $item->quantity,
+                'taxGroup' => $this->mapTaxGroup((float) $item->tax_rate),
             ])->toArray(),
             'payment' => [
                 [
@@ -69,30 +90,45 @@ class EmecfSyncService
         ];
 
         try {
-            // Step 1: Submit invoice to e-MECeF
-            $result = $this->emecfService->submitInvoice($payload);
-
-            if (! $result['success']) {
-                Log::error('e-MECeF submission failed', [
-                    'invoice_id' => $invoice->id,
-                    'error' => $result['error'] ?? 'Unknown error',
-                ]);
-
-                return [
-                    'success' => false,
-                    'message' => $result['error'] ?? 'Échec de la soumission à e-MECeF.',
-                ];
-            }
-
-            $uid = $result['data']['uid'] ?? null;
-            $localId = $result['data']['local_id'] ?? null;
+            // Idempotence : si un UID a déjà été émis (statut "pending"), on ne
+            // re-soumet PAS (double déclaration fiscale) — on reprend la confirmation.
+            $uid = $invoice->emecf_uid;
 
             if (! $uid) {
-                return [
-                    'success' => false,
-                    'message' => 'Aucun UID reçu de l\'API e-MECeF.',
-                ];
+                $result = $this->emecfService->submitInvoice($payload);
+
+                if (! $result['success']) {
+                    Log::error('e-MECeF submission failed', [
+                        'invoice_id' => $invoice->id,
+                        'error' => $result['error'] ?? 'Unknown error',
+                    ]);
+
+                    return [
+                        'success' => false,
+                        'message' => $result['error'] ?? 'Échec de la soumission à e-MECeF.',
+                    ];
+                }
+
+                $uid = $result['data']['uid'] ?? null;
+                $localId = $result['data']['local_id'] ?? null;
+
+                if (! $uid) {
+                    return [
+                        'success' => false,
+                        'message' => 'Aucun UID reçu de l\'API e-MECeF.',
+                    ];
+                }
+
+                // Persiste immédiatement l'UID pour pouvoir reprendre en cas d'échec de confirmation.
+                $invoice->update([
+                    'emecf_uid' => $uid,
+                    'emecf_invoice_id' => $localId,
+                    'emecf_status' => 'pending',
+                    'emecf_sent_at' => now(),
+                ]);
             }
+
+            $localId = $invoice->emecf_invoice_id;
 
             // Step 2: Confirm invoice
             $confirmResult = $this->emecfService->finalizeInvoice($uid, 'confirm');
@@ -167,10 +203,22 @@ class EmecfSyncService
             'cash' => 'ESPECES',
             'mobile_money' => 'MOBILEMONEY',
             'card' => 'CARTEBANCAIRE',
-            'check' => 'CHEQUE',
+            'check' => 'CHEQUES',
             'transfer' => 'VIREMENT',
-            'credit' => 'ESPECES', // Fallback to ESPECES
+            'credit' => 'CREDIT',
             default => 'ESPECES',
+        };
+    }
+
+    /**
+     * Mappe un taux de TVA vers le groupe de taxe MECeF (A=0%, B=18%).
+     */
+    private function mapTaxGroup(float $rate): string
+    {
+        return match (true) {
+            $rate <= 0 => 'A',   // exonéré / taux zéro
+            (int) round($rate) === 18 => 'B', // taux standard Bénin
+            default => 'B',
         };
     }
 }

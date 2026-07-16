@@ -79,6 +79,12 @@ class SyncInvoiceToEmecf implements ShouldQueue
             // Retry if it might be transient
             if ($this->attempts() < $this->tries) {
                 $this->release($this->backoff);
+            } else {
+                // Échec définitif : tracer dans failed_jobs pour supervision
+                // (au lieu d'un abandon silencieux laissant la facture non déclarée).
+                $this->fail(new \RuntimeException(
+                    "Synchronisation e-MECeF échouée après {$this->tries} tentatives (facture {$invoice->reference}) : ".$result['message']
+                ));
             }
         }
     }

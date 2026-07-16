@@ -16,7 +16,10 @@ return [
 
     'token' => env('EMECF_TOKEN', env('EMECF_API_TOKEN')),
 
-    'default_ifu' => env('SGMEF_DEFAULT_IFU', '0000000000000'),
+    // Pas de valeur par défaut : un IFU factice (ex. 0000000000000) passerait la
+    // validation de taille mais produirait des factures fiscalement invalides.
+    // Une facture sans IFU configuré échoue explicitement à la soumission.
+    'default_ifu' => env('SGMEF_DEFAULT_IFU'),
 
     'urls' => [
         'test' => [
