@@ -355,17 +355,19 @@ class Index extends Component
             }
         }
 
-        // Store stock from pivot
+        // Valorisation par magasin en une seule requête agrégée (au lieu d'un N+1
+        // + d'une colonne product_store.purchase_price inexistante).
+        $storeValues = DB::table('product_store')
+            ->join('products', 'products.id', '=', 'product_store.product_id')
+            ->where('products.company_id', $companyId)
+            ->whereIn('product_store.store_id', array_keys($this->stores))
+            ->select('product_store.store_id', DB::raw('SUM(product_store.stock_quantity * products.purchase_price) as val'))
+            ->groupBy('product_store.store_id')
+            ->pluck('val', 'product_store.store_id');
+
         $storeValuations = [];
         foreach ($this->stores as $id => $name) {
-            $storeProducts = ProductStore::where('store_id', $id)
-                ->whereHas('product', fn ($q) => $q->where('company_id', $companyId))
-                ->get();
-            $val = 0;
-            foreach ($storeProducts as $sp) {
-                $val += ($sp->purchase_price ?? $sp->product?->purchase_price ?? 0) * ($sp->stock_quantity ?? 0);
-            }
-            $storeValuations[] = ['name' => $name, 'value' => $val];
+            $storeValuations[] = ['name' => $name, 'value' => (float) ($storeValues[$id] ?? 0)];
         }
 
         // Pertes valorisées

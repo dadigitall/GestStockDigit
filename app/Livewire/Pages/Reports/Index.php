@@ -738,16 +738,31 @@ class Index extends Component
             ->groupBy('period')->orderBy('period')
             ->get()->toArray();
 
-        $storeIds = $this->storeId ? [$this->storeId] : Store::where('company_id', $companyId)->where('is_active', true)->pluck('id');
+        // Agrégation en 3 requêtes (au lieu de 3 par magasin) pour éviter le N+1.
+        $stores = ($this->storeId
+            ? Store::where('company_id', $companyId)->where('id', $this->storeId)
+            : Store::where('company_id', $companyId)->where('is_active', true))
+            ->pluck('name', 'id');
+
+        $salesByStore = Sale::where('company_id', $companyId)
+            ->whereIn('status', ['completed'])
+            ->where('sold_at', '>=', $from)->where('sold_at', '<=', $to)
+            ->whereIn('store_id', $stores->keys())
+            ->select('store_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('store_id')->pluck('c', 'store_id');
+
+        $returnsByStore = CustomerReturn::where('company_id', $companyId)
+            ->where('created_at', '>=', $from)->where('created_at', '<=', $to)
+            ->whereIn('store_id', $stores->keys())
+            ->select('store_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('store_id')->pluck('c', 'store_id');
+
         $this->returnRate = [];
-        foreach ($storeIds as $sid) {
-            $sTotal = Sale::where('company_id', $companyId)->where('store_id', $sid)
-                ->whereIn('status', ['completed'])->where('sold_at', '>=', $from)->where('sold_at', '<=', $to)->count();
-            $sReturns = CustomerReturn::where('company_id', $companyId)->where('store_id', $sid)
-                ->where('created_at', '>=', $from)->where('created_at', '<=', $to)->count();
-            $store = Store::find($sid);
+        foreach ($stores as $sid => $name) {
+            $sTotal = (int) ($salesByStore[$sid] ?? 0);
+            $sReturns = (int) ($returnsByStore[$sid] ?? 0);
             $this->returnRate[] = [
-                'store_name' => $store?->name ?? 'N/A',
+                'store_name' => $name,
                 'sales' => $sTotal,
                 'returns' => $sReturns,
                 'rate' => $sTotal > 0 ? round(($sReturns / $sTotal) * 100, 1) : 0,
