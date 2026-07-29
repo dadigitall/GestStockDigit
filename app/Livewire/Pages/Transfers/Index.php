@@ -64,7 +64,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view transfers'), 403);
+        abort_unless(auth()->user()->can('voir transferts'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)
             ->where('is_active', true)
@@ -287,7 +287,7 @@ class Index extends Component
 
     public function approve($id)
     {
-        if (! auth()->user()->can('approve transfers')) {
+        if (! auth()->user()->can('approuver transferts')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour approuver les transferts.');
 
             return;
@@ -310,7 +310,7 @@ class Index extends Component
 
     public function reject($id)
     {
-        if (! auth()->user()->can('approve transfers')) {
+        if (! auth()->user()->can('approuver transferts')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour rejeter les transferts.');
 
             return;
@@ -377,7 +377,7 @@ class Index extends Component
 
     public function saveShip()
     {
-        abort_unless(auth()->user()->can('create transfers'), 403);
+        abort_unless(auth()->user()->can('créer transferts'), 403);
 
         $transfer = $this->transferForCompany($this->shipTransferId);
 
@@ -499,7 +499,7 @@ class Index extends Component
 
     public function saveReceive()
     {
-        abort_unless(auth()->user()->can('create transfers'), 403);
+        abort_unless(auth()->user()->can('créer transferts'), 403);
 
         $transfer = $this->transferForCompany($this->receiveTransferId);
 
@@ -655,7 +655,7 @@ class Index extends Component
 
     public function validateTransfer($id)
     {
-        if (! auth()->user()->can('approve transfers')) {
+        if (! auth()->user()->can('approuver transferts')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour valider les transferts.');
 
             return;

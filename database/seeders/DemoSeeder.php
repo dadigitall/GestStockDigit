@@ -191,12 +191,12 @@ class DemoSeeder extends Seeder
         }
 
         $users = [
-            ['name' => 'Kouamé Jean', 'email' => 'manager@geststock.com', 'first_name' => 'Jean', 'last_name' => 'Kouamé', 'store_code' => 'BP-001', 'role' => 'Store Manager'],
-            ['name' => 'Aminata Diallo', 'email' => 'caisse@geststock.com', 'first_name' => 'Aminata', 'last_name' => 'Diallo', 'store_code' => 'BP-001', 'role' => 'Cashier'],
-            ['name' => 'Mamadou Traoré', 'email' => 'vendeur@geststock.com', 'first_name' => 'Mamadou', 'last_name' => 'Traoré', 'store_code' => 'PV-002', 'role' => 'Salesperson'],
-            ['name' => 'Fatoumata Koné', 'email' => 'stock@geststock.com', 'first_name' => 'Fatoumata', 'last_name' => 'Koné', 'store_code' => 'EW-001', 'role' => 'Stock Manager'],
-            ['name' => 'Marie-Esther Kouassi', 'email' => 'compta@geststock.com', 'first_name' => 'Marie-Esther', 'last_name' => 'Kouassi', 'store_code' => 'BP-001', 'role' => 'Accountant'],
-            ['name' => 'Aboubacar Ouattara', 'email' => 'entrepot@geststock.com', 'first_name' => 'Aboubacar', 'last_name' => 'Ouattara', 'store_code' => 'EW-001', 'role' => 'Warehouse Manager'],
+            ['name' => 'Kouamé Jean', 'email' => 'manager@geststock.com', 'first_name' => 'Jean', 'last_name' => 'Kouamé', 'store_code' => 'BP-001', 'role' => 'Responsable Magasin'],
+            ['name' => 'Aminata Diallo', 'email' => 'caisse@geststock.com', 'first_name' => 'Aminata', 'last_name' => 'Diallo', 'store_code' => 'BP-001', 'role' => 'Caissier'],
+            ['name' => 'Mamadou Traoré', 'email' => 'vendeur@geststock.com', 'first_name' => 'Mamadou', 'last_name' => 'Traoré', 'store_code' => 'PV-002', 'role' => 'Vendeur'],
+            ['name' => 'Fatoumata Koné', 'email' => 'stock@geststock.com', 'first_name' => 'Fatoumata', 'last_name' => 'Koné', 'store_code' => 'EW-001', 'role' => 'Gestionnaire de Stock'],
+            ['name' => 'Marie-Esther Kouassi', 'email' => 'compta@geststock.com', 'first_name' => 'Marie-Esther', 'last_name' => 'Kouassi', 'store_code' => 'BP-001', 'role' => 'Comptable'],
+            ['name' => 'Aboubacar Ouattara', 'email' => 'entrepot@geststock.com', 'first_name' => 'Aboubacar', 'last_name' => 'Ouattara', 'store_code' => 'EW-001', 'role' => 'Responsable Entrepôt'],
         ];
 
         foreach ($users as $u) {

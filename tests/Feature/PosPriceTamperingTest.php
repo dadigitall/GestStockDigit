@@ -13,7 +13,7 @@ use Livewire\Livewire;
  */
 function posContext(): array
 {
-    $user = userWithPermissions(['create sales']);
+    $user = userWithPermissions(['créer ventes']);
     $store = Store::factory()->create(['company_id' => $user->company_id]);
     $user->update(['store_id' => $store->id]);
 

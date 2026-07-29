@@ -29,7 +29,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view units'), 403);
+        abort_unless(auth()->user()->can('voir unités'), 403);
         $this->loadConversions();
     }
 

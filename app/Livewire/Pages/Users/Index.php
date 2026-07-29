@@ -43,7 +43,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('manage users'), 403);
+        abort_unless(auth()->user()->can('gérer utilisateurs'), 403);
     }
 
     public function render()
@@ -157,8 +157,8 @@ class Index extends Component
     {
         $roles = Role::pluck('name');
 
-        if (! auth()->user()->hasRole('Super Admin')) {
-            $roles = $roles->reject(fn ($r) => in_array($r, ['Super Admin', 'Admin'], true));
+        if (! auth()->user()->hasRole('Super Administrateur')) {
+            $roles = $roles->reject(fn ($r) => in_array($r, ['Super Administrateur', 'Administrateur'], true));
         }
 
         return $roles->values()->toArray();

@@ -10,18 +10,18 @@ class SensitivePermissionsSeeder extends Seeder
     public function run(): void
     {
         $sensitivePermissions = [
-            'modify prices',
-            'apply exceptional discount',
-            'open cash register',
+            'modifier prix',
+            'appliquer remise exceptionnelle',
+            'ouvrir caisse',
         ];
 
-        $admin = Role::findByName('Admin');
+        $admin = Role::findByName('Administrateur');
         $admin->givePermissionTo($sensitivePermissions);
 
-        $superAdmin = Role::findByName('Super Admin');
+        $superAdmin = Role::findByName('Super Administrateur');
         $superAdmin->givePermissionTo($sensitivePermissions);
 
-        $storeManager = Role::findByName('Store Manager');
+        $storeManager = Role::findByName('Responsable Magasin');
         $storeManager->givePermissionTo($sensitivePermissions);
     }
 }

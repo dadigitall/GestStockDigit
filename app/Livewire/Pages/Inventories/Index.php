@@ -75,7 +75,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view inventory'), 403);
+        abort_unless(auth()->user()->can('voir inventaires'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->pluck('name', 'id')->toArray();
         $this->categories = Category::where('company_id', $companyId)->pluck('name', 'id')->toArray();
@@ -267,7 +267,7 @@ class Index extends Component
 
     public function startCounting($id)
     {
-        abort_unless(auth()->user()->can('create inventory'), 403);
+        abort_unless(auth()->user()->can('créer inventaires'), 403);
         $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         if (! $inventory->canBeStarted()) {
             session()->flash('error', 'Cet inventaire ne peut pas être démarré.');
@@ -304,7 +304,7 @@ class Index extends Component
 
     public function saveCounting()
     {
-        abort_unless(auth()->user()->can('create inventory'), 403);
+        abort_unless(auth()->user()->can('créer inventaires'), 403);
         DB::beginTransaction();
         try {
             foreach ($this->countedItems as $itemId => $data) {
@@ -453,7 +453,7 @@ class Index extends Component
 
     public function approveItem($itemId)
     {
-        abort_unless(auth()->user()->can('validate inventory'), 403);
+        abort_unless(auth()->user()->can('valider inventaires'), 403);
         $item = $this->inventoryItemForCompany($itemId);
         $item->update([
             'decision' => 'approved',
@@ -466,7 +466,7 @@ class Index extends Component
 
     public function rejectItem($itemId)
     {
-        abort_unless(auth()->user()->can('validate inventory'), 403);
+        abort_unless(auth()->user()->can('valider inventaires'), 403);
         $item = $this->inventoryItemForCompany($itemId);
         $item->update([
             'decision' => 'rejected',
@@ -495,7 +495,7 @@ class Index extends Component
 
     public function completeInventory($id)
     {
-        abort_unless(auth()->user()->can('create inventory'), 403);
+        abort_unless(auth()->user()->can('créer inventaires'), 403);
         $inventory = Inventory::forCompany(auth()->user()->company_id)->findOrFail($id);
         $uncounted = $inventory->items()->whereNull('physical_quantity')->count();
 
@@ -511,7 +511,7 @@ class Index extends Component
 
     public function validateInventory($id)
     {
-        if (! auth()->user()->can('validate inventory')) {
+        if (! auth()->user()->can('valider inventaires')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour valider les inventaires.');
 
             return;
@@ -577,7 +577,7 @@ class Index extends Component
 
     public function cancelInventory($id)
     {
-        abort_unless(auth()->user()->can('validate inventory'), 403);
+        abort_unless(auth()->user()->can('valider inventaires'), 403);
         Inventory::forCompany(auth()->user()->company_id)->findOrFail($id)->update(['status' => 'cancelled']);
         session()->flash('message', 'Inventaire annulé.');
     }

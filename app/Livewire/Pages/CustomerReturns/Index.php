@@ -70,7 +70,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view returns'), 403);
+        abort_unless(auth()->user()->can('voir retours'), 403);
         $companyId = auth()->user()->company_id;
         $this->customers = Customer::where('company_id', $companyId)
             ->where('is_active', true)
@@ -164,7 +164,7 @@ class Index extends Component
 
     public function save()
     {
-        abort_unless(auth()->user()->can('create returns'), 403);
+        abort_unless(auth()->user()->can('créer retours'), 403);
 
         $companyId = auth()->user()->company_id;
 
@@ -341,7 +341,7 @@ class Index extends Component
 
     public function cancelSale()
     {
-        abort_unless(auth()->user()->can('cancel sales'), 403);
+        abort_unless(auth()->user()->can('annuler ventes'), 403);
 
         $this->validate([
             'cancelReason' => 'required|string|min:5|max:500',

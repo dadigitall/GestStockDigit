@@ -114,7 +114,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view purchases'), 403);
+        abort_unless(auth()->user()->can('voir achats'), 403);
 
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->get();
@@ -275,7 +275,7 @@ class Index extends Component
     {
         $requisition = $this->requisitionForCompany($requisition->id);
 
-        if (! auth()->user()->can('approve purchases')) {
+        if (! auth()->user()->can('approuver achats')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour approuver les demandes.');
 
             return;
@@ -306,7 +306,7 @@ class Index extends Component
     {
         $requisition = $this->requisitionForCompany($requisition->id);
 
-        if (! auth()->user()->can('approve purchases')) {
+        if (! auth()->user()->can('approuver achats')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour rejeter les demandes.');
 
             return;
@@ -576,7 +576,7 @@ class Index extends Component
 
     public function saveReceipt()
     {
-        abort_unless(auth()->user()->can('receive purchases'), 403);
+        abort_unless(auth()->user()->can('réceptionner achats'), 403);
 
         $companyId = auth()->user()->company_id;
 

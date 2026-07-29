@@ -65,7 +65,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('create sales'), 403);
+        abort_unless(auth()->user()->can('créer ventes'), 403);
         $this->customers = Customer::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)
             ->whereIn('type', ['professional', 'reseller', 'wholesaler'])

@@ -70,11 +70,15 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $admin->assignRole('Super Admin');
+        $admin->assignRole('Super Administrateur');
 
         $this->call(UnitSeeder::class);
         $this->call(CustomerCategorySeeder::class);
         $this->call(SensitivePermissionsSeeder::class);
         $this->call(DemoSeeder::class);
+
+        // Après DemoSeeder : les comptes par profil sont rattachés aux
+        // magasins (BP-001 / PV-002 / EW-001) créés par celui-ci.
+        $this->call(ProfileUserSeeder::class);
     }
 }

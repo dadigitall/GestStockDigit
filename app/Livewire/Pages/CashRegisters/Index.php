@@ -97,7 +97,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view cash register'), 403);
+        abort_unless(auth()->user()->can('voir caisse'), 403);
 
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)
@@ -213,7 +213,7 @@ class Index extends Component
 
     public function openRegister()
     {
-        if (! auth()->user()->can('manage cash register')) {
+        if (! auth()->user()->can('gérer caisse')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour ouvrir une caisse.');
 
             return;
@@ -300,7 +300,7 @@ class Index extends Component
 
     public function addMovement()
     {
-        if (! auth()->user()->can('manage cash register')) {
+        if (! auth()->user()->can('gérer caisse')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour ajouter un mouvement.');
 
             return;
@@ -357,7 +357,7 @@ class Index extends Component
 
     public function closeRegister()
     {
-        if (! auth()->user()->can('close cash register')) {
+        if (! auth()->user()->can('clôturer caisse')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour fermer une caisse.');
 
             return;
@@ -402,7 +402,7 @@ class Index extends Component
             'validatorSignature.required' => 'La signature du validateur est requise.',
         ]);
 
-        if (! auth()->user()->can('close cash register')) {
+        if (! auth()->user()->can('clôturer caisse')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour valider une clôture de caisse.');
 
             return;

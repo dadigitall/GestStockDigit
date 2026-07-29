@@ -88,7 +88,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view customers'), 403);
+        abort_unless(auth()->user()->can('voir clients'), 403);
         $this->categories = CustomerCategory::query()
             ->where('company_id', $this->companyId())
             ->orderBy('name')

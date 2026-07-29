@@ -2,7 +2,7 @@
     <div class="flex items-center justify-between">
         <p class="text-sm text-slate-500">{{ $roles->count() }} rôle(s)</p>
         <div class="flex items-center gap-3">
-            @can('manage roles')
+            @can('gérer rôles')
                 <button wire:click="create" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
                     Nouveau rôle
@@ -56,9 +56,9 @@
                 <div class="flex items-start justify-between mb-3">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-xl bg-gradient-to-br
-                            {{ $role->name === 'Super Admin' ? 'from-violet-500 to-purple-600' : '' }}
-                            {{ $role->name === 'Admin' ? 'from-indigo-500 to-blue-600' : '' }}
-                            {{ !in_array($role->name, ['Super Admin', 'Admin']) ? 'from-slate-500 to-slate-600' : '' }}
+                            {{ $role->name === 'Super Administrateur' ? 'from-violet-500 to-purple-600' : '' }}
+                            {{ $role->name === 'Administrateur' ? 'from-indigo-500 to-blue-600' : '' }}
+                            {{ !in_array($role->name, ['Super Administrateur', 'Administrateur']) ? 'from-slate-500 to-slate-600' : '' }}
                             flex items-center justify-center text-white text-sm font-bold">
                             {{ substr($role->name, 0, 2) }}
                         </div>
@@ -68,11 +68,11 @@
                         </div>
                     </div>
                     <div class="flex gap-1">
-                        @can('manage roles')
+                        @can('gérer rôles')
                             <button wire:click="edit({{ $role->id }})" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-400 hover:text-indigo-600 transition">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                             </button>
-                            @if($role->name !== 'Super Admin')
+                            @if($role->name !== 'Super Administrateur')
                                 <button wire:click="delete({{ $role->id }})" wire:confirm="Supprimer le rôle {{ $role->name }} ?" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 text-slate-400 hover:text-rose-600 transition">
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 </button>

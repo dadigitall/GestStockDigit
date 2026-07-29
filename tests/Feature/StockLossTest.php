@@ -12,7 +12,7 @@ use Livewire\Livewire;
  */
 function pendingLoss(float $stock, float $qty): array
 {
-    $user = userWithPermissions(['view stock losses', 'create stock losses', 'approve stock losses']);
+    $user = userWithPermissions(['voir pertes', 'créer pertes', 'approuver pertes']);
     $store = Store::factory()->create(['company_id' => $user->company_id]);
     $user->update(['store_id' => $store->id]);
 

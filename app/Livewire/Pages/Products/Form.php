@@ -131,7 +131,7 @@ class Form extends Component
     public function mount(?Product $product = null)
     {
         $this->product = $product;
-        abort_unless(auth()->user()->can($product ? 'edit products' : 'create products'), 403);
+        abort_unless(auth()->user()->can($product ? 'modifier produits' : 'créer produits'), 403);
         $companyId = auth()->user()->company_id;
 
         $this->categories = Category::where('company_id', $companyId)->where('is_active', true)->get();

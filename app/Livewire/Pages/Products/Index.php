@@ -20,7 +20,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view products'), 403);
+        abort_unless(auth()->user()->can('voir produits'), 403);
     }
 
     public function sortBy($field)

@@ -30,7 +30,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view audit log'), 403);
+        abort_unless(auth()->user()->can('voir journal audit'), 403);
     }
 
     public string $sortField = 'created_at';

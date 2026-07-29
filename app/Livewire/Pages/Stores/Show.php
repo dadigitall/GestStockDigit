@@ -15,7 +15,7 @@ class Show extends Component
 
     public function mount(Store $store)
     {
-        abort_unless(auth()->user()->can('view stores'), 403);
+        abort_unless(auth()->user()->can('voir magasins'), 403);
         $this->store = $store->load('parent', 'manager', 'company');
         $this->children = Store::where('parent_id', $store->id)
             ->with('manager')

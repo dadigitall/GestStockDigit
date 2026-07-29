@@ -141,7 +141,7 @@ class Index extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()->can('view reports'), 403);
+        abort_unless(auth()->user()->can('voir rapports'), 403);
 
         $this->stores = Store::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)->pluck('name', 'id')->toArray();
@@ -233,7 +233,7 @@ class Index extends Component
 
     public function changeTab(string $tab): void
     {
-        if (in_array($tab, ['financial', 'analysis']) && ! auth()->user()->can('view financial reports')) {
+        if (in_array($tab, ['financial', 'analysis']) && ! auth()->user()->can('voir rapports financiers')) {
             session()->flash('error', 'Vous n\'avez pas les droits pour consulter les rapports financiers.');
 
             return;
@@ -269,7 +269,7 @@ class Index extends Component
                 $this->loadPurchaseData($companyId, $from, $to);
                 break;
             case 'financial':
-                if (! auth()->user()->can('view financial reports')) {
+                if (! auth()->user()->can('voir rapports financiers')) {
                     session()->flash('error', 'Accès refusé.');
 
                     return;
@@ -277,7 +277,7 @@ class Index extends Component
                 $this->loadFinancialData($companyId, $from, $to);
                 break;
             case 'analysis':
-                if (! auth()->user()->can('view financial reports')) {
+                if (! auth()->user()->can('voir rapports financiers')) {
                     session()->flash('error', 'Accès refusé.');
 
                     return;
@@ -376,7 +376,7 @@ class Index extends Component
             ->orderByDesc('created_at')->take(50)
             ->get()->toArray();
 
-        $canViewMargins = auth()->user()->can('view margins');
+        $canViewMargins = auth()->user()->can('voir marges');
         $this->marginByProduct = $canViewMargins ? SaleItem::whereIn('sale_id', $saleIds)
             ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->select('sale_items.product_name',
@@ -653,7 +653,7 @@ class Index extends Component
         })->join('products', 'sale_items.product_id', '=', 'products.id')
             ->select(DB::raw('SUM(sale_items.quantity * products.purchase_price) as cost'))->value('cost');
 
-        if (auth()->user()->can('view margins')) {
+        if (auth()->user()->can('voir marges')) {
             $this->cashSummary['gross_profit'] = $totalRevenue - (float) ($totalCost ?? 0);
             $this->cashSummary['gross_margin_pct'] = $totalRevenue > 0
                 ? round(($this->cashSummary['gross_profit'] / $totalRevenue) * 100, 1) : 0;

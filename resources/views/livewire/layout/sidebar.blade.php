@@ -60,11 +60,11 @@ new class extends Component
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-        @canany(['view dashboard'])
+        @canany(['voir tableau de bord'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 font-semibold">Pilotage</div>
         @endcanany
 
-        @can('view dashboard')
+        @can('voir tableau de bord')
             <x-nav-link-sidebar :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-layout-dashboard w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -78,11 +78,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['create sales', 'view cash register', 'view customers', 'view orders', 'view returns'])
+        @canany(['créer ventes', 'voir caisse', 'voir clients', 'voir commandes', 'voir retours'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Ventes & clients</div>
         @endcanany
 
-        @can('create sales')
+        @can('créer ventes')
             <x-nav-link-sidebar :href="route('pos.index')" :active="request()->routeIs('pos.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-shopping-cart w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -108,7 +108,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view cash register')
+        @can('voir caisse')
             <x-nav-link-sidebar :href="route('cash-registers.index')" :active="request()->routeIs('cash-registers.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-banknote w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -119,7 +119,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view customers')
+        @can('voir clients')
             <x-nav-link-sidebar :href="route('customers.index')" :active="request()->routeIs('customers.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-users w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -133,7 +133,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view orders')
+        @can('voir commandes')
             <x-nav-link-sidebar :href="route('customer-orders.index')" :active="request()->routeIs('customer-orders.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-clipboard-list w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -144,7 +144,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view returns')
+        @can('voir retours')
             <x-nav-link-sidebar :href="route('customer-returns.index')" :active="request()->routeIs('customer-returns.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-undo-2 w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -155,11 +155,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['view products', 'view categories', 'view stock', 'view transfers', 'view inventory', 'view stock losses', 'view stores'])
+        @canany(['voir produits', 'voir catégories', 'voir stock', 'voir transferts', 'voir inventaires', 'voir pertes', 'voir magasins'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Catalogue & stock</div>
         @endcanany
 
-        @can('view products')
+        @can('voir produits')
             <x-nav-link-sidebar :href="route('products.index')" :active="request()->routeIs('products.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-box w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -172,7 +172,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view categories')
+        @can('voir catégories')
             <x-nav-link-sidebar :href="route('categories.index')" :active="request()->routeIs('categories.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-tags w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -186,7 +186,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view stock')
+        @can('voir stock')
             <x-nav-link-sidebar :href="route('stock.index')" :active="request()->routeIs('stock.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-package w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -200,7 +200,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view stores')
+        @can('voir magasins')
             <x-nav-link-sidebar :href="route('magasins.index')" :active="request()->routeIs('magasins.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-store w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -224,7 +224,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view transfers')
+        @can('voir transferts')
             <x-nav-link-sidebar :href="route('transfers.index')" :active="request()->routeIs('transfers.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-arrow-left-right w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -235,7 +235,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view inventory')
+        @can('voir inventaires')
             <x-nav-link-sidebar :href="route('inventories.index')" :active="request()->routeIs('inventories.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-clipboard-list w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -251,7 +251,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view stock losses')
+        @can('voir pertes')
             <x-nav-link-sidebar :href="route('stock-losses.index')" :active="request()->routeIs('stock-losses.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-alert-triangle w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -263,11 +263,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['view suppliers', 'view purchases'])
+        @canany(['voir fournisseurs', 'voir achats'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Achats & partenaires</div>
         @endcanany
 
-        @can('view suppliers')
+        @can('voir fournisseurs')
             <x-nav-link-sidebar :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-truck w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -282,7 +282,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view purchases')
+        @can('voir achats')
             <x-nav-link-sidebar :href="route('purchases.index')" :active="request()->routeIs('purchases.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-shopping-bag w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -295,11 +295,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['view invoices', 'view quotations', 'view delivery notes', 'view document templates'])
+        @canany(['voir factures', 'voir devis', 'voir bons de livraison', 'voir modèles de documents'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Documents commerciaux</div>
         @endcanany
 
-        @can('view invoices')
+        @can('voir factures')
             <x-nav-link-sidebar :href="route('invoices.index')" :active="request()->routeIs('invoices.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-file-text w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -314,7 +314,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view quotations')
+        @can('voir devis')
             <x-nav-link-sidebar :href="route('quotations.index')" :active="request()->routeIs('quotations.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-file-text w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -329,7 +329,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view delivery notes')
+        @can('voir bons de livraison')
             <x-nav-link-sidebar :href="route('delivery-notes.index')" :active="request()->routeIs('delivery-notes.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-truck w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -340,7 +340,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view document templates')
+        @can('voir modèles de documents')
             <x-nav-link-sidebar :href="route('document-templates.index')" :active="request()->routeIs('document-templates.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-file-plus w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -351,11 +351,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['view price tiers', 'view promotions', 'view coupons'])
+        @canany(['voir grilles tarifaires', 'voir promotions', 'voir coupons'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Tarifs & promotions</div>
         @endcanany
 
-        @can('view price tiers')
+        @can('voir grilles tarifaires')
             <x-nav-link-sidebar :href="route('price-tiers.index')" :active="request()->routeIs('price-tiers.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-credit-card w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -366,7 +366,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view promotions')
+        @can('voir promotions')
             <x-nav-link-sidebar :href="route('promotions.index')" :active="request()->routeIs('promotions.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-tag w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -377,7 +377,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view coupons')
+        @can('voir coupons')
             <x-nav-link-sidebar :href="route('coupons.index')" :active="request()->routeIs('coupons.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-percent w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -388,11 +388,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['view reports', 'view imports', 'view exports', 'view alerts'])
+        @canany(['voir rapports', 'voir imports', 'voir exports', 'voir alertes'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Analyse & donnees</div>
         @endcanany
 
-        @can('view reports')
+        @can('voir rapports')
             <x-nav-link-sidebar :href="route('reports.index')" :active="request()->routeIs('reports.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-chart-column w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -406,7 +406,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view imports')
+        @can('voir imports')
             <x-nav-link-sidebar :href="route('imports.index')" :active="request()->routeIs('imports.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-upload w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -419,7 +419,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view exports')
+        @can('voir exports')
             <x-nav-link-sidebar :href="route('exports.index')" :active="request()->routeIs('exports.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-download w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -432,7 +432,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view alerts')
+        @can('voir alertes')
             <x-nav-link-sidebar :href="route('alerts.index')" :active="request()->routeIs('alerts.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-bell w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -454,11 +454,11 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @canany(['manage users', 'manage roles', 'view audit log', 'manage companies', 'view units', 'manage settings'])
+        @canany(['gérer utilisateurs', 'gérer rôles', 'voir journal audit', 'gérer entreprises', 'voir unités', 'gérer paramètres'])
         <div class="text-[10px] uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500 px-3 mb-2 mt-6 font-semibold">Administration</div>
         @endcanany
 
-        @can('manage users')
+        @can('gérer utilisateurs')
             <x-nav-link-sidebar :href="route('users.index')" :active="request()->routeIs('users.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-users w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -472,7 +472,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('manage roles')
+        @can('gérer rôles')
             <x-nav-link-sidebar :href="route('roles.index')" :active="request()->routeIs('roles.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-shield w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -483,7 +483,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view audit log')
+        @can('voir journal audit')
             <x-nav-link-sidebar :href="route('audit-logs.index')" :active="request()->routeIs('audit-logs.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-scroll-text w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -495,7 +495,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('manage companies')
+        @can('gérer entreprises')
             <x-nav-link-sidebar :href="route('companies.index')" :active="request()->routeIs('companies.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-building2 w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -512,7 +512,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('view units')
+        @can('voir unités')
             <x-nav-link-sidebar :href="route('units.index')" :active="request()->routeIs('units.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-ruler w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -533,7 +533,7 @@ new class extends Component
             </x-nav-link-sidebar>
         @endcan
 
-        @can('manage settings')
+        @can('gérer paramètres')
             <x-nav-link-sidebar :href="route('settings.index')" :active="request()->routeIs('settings.*')" wire:navigate>
                 <x-slot:icon>
                     <svg class="lucide lucide-settings w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

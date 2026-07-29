@@ -46,7 +46,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view document templates'), 403);
+        abort_unless(auth()->user()->can('voir modèles de documents'), 403);
     }
 
     public function resetForm()

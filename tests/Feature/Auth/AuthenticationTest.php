@@ -44,7 +44,7 @@ test('users can not authenticate with invalid password', function () {
 });
 
 test('navigation menu can be rendered', function () {
-    $user = userWithPermissions(['view dashboard']);
+    $user = userWithPermissions(['voir tableau de bord']);
 
     $this->actingAs($user);
 

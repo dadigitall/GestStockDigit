@@ -13,7 +13,7 @@ use Livewire\Livewire;
  */
 function receiptContext(): array
 {
-    $user = userWithPermissions(['view purchases', 'receive purchases']);
+    $user = userWithPermissions(['voir achats', 'réceptionner achats']);
     $store = Store::factory()->create(['company_id' => $user->company_id]);
     $user->update(['store_id' => $store->id]);
 

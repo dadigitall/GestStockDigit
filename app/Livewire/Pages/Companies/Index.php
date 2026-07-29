@@ -36,7 +36,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('manage companies'), 403);
+        abort_unless(auth()->user()->can('gérer entreprises'), 403);
     }
 
     protected function rules()
@@ -83,7 +83,7 @@ class Index extends Component
             'store_id' => $store->id,
         ]);
 
-        $user->assignRole('Admin');
+        $user->assignRole('Administrateur');
 
         $this->reset(['showCreateForm', 'name', 'legal_name', 'email', 'phone', 'currency', 'admin_name', 'admin_email', 'admin_password']);
 

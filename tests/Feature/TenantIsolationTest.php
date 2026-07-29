@@ -10,7 +10,7 @@ use Livewire\Livewire;
  * Lot 1c (R2) — les actions par ID ne doivent jamais franchir la frontière d'entreprise.
  */
 test('un devis d\'une autre entreprise ne peut pas être supprimé (IDOR)', function () {
-    $userA = userWithPermissions(['view quotations']);
+    $userA = userWithPermissions(['voir devis']);
     $otherCompany = Company::factory()->create();
     $quotationB = Quotation::create([
         'company_id' => $otherCompany->id,

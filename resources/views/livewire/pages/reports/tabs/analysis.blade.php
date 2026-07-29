@@ -123,7 +123,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        @can('view margins')
+        @can('voir marges')
         <!-- Marge par famille -->
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
             <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Marge par famille (catégorie)</h3>

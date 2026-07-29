@@ -12,7 +12,7 @@ use Livewire\Livewire;
  */
 function preparedTransfer(int $productStock, float $requested): array
 {
-    $user = userWithPermissions(['view transfers', 'create transfers']);
+    $user = userWithPermissions(['voir transferts', 'créer transferts']);
     $source = Store::factory()->create(['company_id' => $user->company_id]);
     $dest = Store::factory()->create(['company_id' => $user->company_id]);
     $user->update(['store_id' => $source->id]);

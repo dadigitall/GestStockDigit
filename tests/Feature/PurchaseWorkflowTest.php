@@ -23,7 +23,7 @@ function submittedRequisition(User $requester): PurchaseRequisition
 }
 
 test('on ne peut pas approuver sa propre demande', function () {
-    $requester = userWithPermissions(['view purchases', 'approve purchases']);
+    $requester = userWithPermissions(['voir achats', 'approuver achats']);
     $req = submittedRequisition($requester);
 
     Livewire::actingAs($requester)->test(Index::class)
@@ -34,7 +34,7 @@ test('on ne peut pas approuver sa propre demande', function () {
 
 test('un tiers approuve, puis une seconde approbation est bloquée', function () {
     $requester = userWithPermissions([]);
-    $approver = userWithPermissions(['view purchases', 'approve purchases'], ['company_id' => $requester->company_id]);
+    $approver = userWithPermissions(['voir achats', 'approuver achats'], ['company_id' => $requester->company_id]);
     $req = submittedRequisition($requester);
 
     $component = Livewire::actingAs($approver)->test(Index::class);

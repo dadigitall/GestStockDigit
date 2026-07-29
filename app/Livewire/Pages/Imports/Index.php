@@ -32,7 +32,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view imports'), 403);
+        abort_unless(auth()->user()->can('voir imports'), 403);
     }
 
     public function boot(ImportService $importService)

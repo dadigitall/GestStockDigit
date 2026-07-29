@@ -10,7 +10,7 @@ use Livewire\Livewire;
  * Lot 6d — les pages Rapports et Stock rendent sans erreur après le refactor N+1.
  */
 test('la page Rapports (onglet analyse) rend sans erreur', function () {
-    $user = userWithPermissions(['view reports', 'view financial reports']);
+    $user = userWithPermissions(['voir rapports', 'voir rapports financiers']);
     Store::factory()->create(['company_id' => $user->company_id]);
     Product::factory()->create(['company_id' => $user->company_id]);
 
@@ -20,7 +20,7 @@ test('la page Rapports (onglet analyse) rend sans erreur', function () {
 });
 
 test('la page Stock (valorisation) rend sans erreur', function () {
-    $user = userWithPermissions(['view stock']);
+    $user = userWithPermissions(['voir stock']);
     $store = Store::factory()->create(['company_id' => $user->company_id]);
     $product = Product::factory()->create(['company_id' => $user->company_id, 'purchase_price' => 500]);
     $product->stores()->attach($store->id, ['stock_quantity' => 10]);

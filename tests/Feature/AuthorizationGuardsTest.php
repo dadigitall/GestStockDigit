@@ -12,7 +12,7 @@ test('export refusé sans la permission export data', function () {
 });
 
 test('export autorisé avec la permission export data', function () {
-    $user = userWithPermissions(['export data']);
+    $user = userWithPermissions(['exporter données']);
 
     $this->actingAs($user)
         ->get('/exports/customers/csv')

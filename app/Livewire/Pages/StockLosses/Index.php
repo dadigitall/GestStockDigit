@@ -57,7 +57,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view stock losses'), 403);
+        abort_unless(auth()->user()->can('voir pertes'), 403);
     }
 
     public function render()
@@ -141,7 +141,7 @@ class Index extends Component
 
     public function save()
     {
-        abort_unless(auth()->user()->can('create stock losses'), 403);
+        abort_unless(auth()->user()->can('créer pertes'), 403);
 
         $companyId = auth()->user()->company_id;
 
@@ -179,7 +179,7 @@ class Index extends Component
             ]);
 
             // Auto-approve if user has permission
-            if (auth()->user()->can('approve stock losses')) {
+            if (auth()->user()->can('approuver pertes')) {
                 $loss->update([
                     'status' => 'approved',
                     'approved_by' => auth()->id(),
@@ -237,7 +237,7 @@ class Index extends Component
 
     public function approve(int $id)
     {
-        abort_unless(auth()->user()->can('approve stock losses'), 403);
+        abort_unless(auth()->user()->can('approuver pertes'), 403);
 
         $loss = StockLoss::where('company_id', auth()->user()->company_id)->findOrFail($id);
 
@@ -261,7 +261,7 @@ class Index extends Component
 
     public function reject(int $id)
     {
-        abort_unless(auth()->user()->can('approve stock losses'), 403);
+        abort_unless(auth()->user()->can('approuver pertes'), 403);
 
         $loss = StockLoss::where('company_id', auth()->user()->company_id)->findOrFail($id);
 

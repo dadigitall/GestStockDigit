@@ -38,9 +38,9 @@ class Dashboard extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()->can('view dashboard'), 403);
+        abort_unless(auth()->user()->can('voir tableau de bord'), 403);
 
-        $canViewMargins = auth()->user()->can('view margins');
+        $canViewMargins = auth()->user()->can('voir marges');
         $companyId = auth()->user()->company_id;
         $today = now()->startOfDay();
         $monthStart = now()->startOfMonth();

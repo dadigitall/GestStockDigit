@@ -63,7 +63,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view stock'), 403);
+        abort_unless(auth()->user()->can('voir stock'), 403);
         $companyId = auth()->user()->company_id;
         $this->stores = Store::where('company_id', $companyId)->pluck('name', 'id')->toArray();
         $this->categories = Category::where('company_id', $companyId)->pluck('name', 'id')->toArray();
@@ -185,7 +185,7 @@ class Index extends Component
 
     public function saveMovement()
     {
-        abort_unless(auth()->user()->can('create stock movements'), 403);
+        abort_unless(auth()->user()->can('créer mouvements de stock'), 403);
 
         $companyId = auth()->user()->company_id;
 

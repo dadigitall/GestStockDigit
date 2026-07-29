@@ -66,7 +66,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view promotions'), 403);
+        abort_unless(auth()->user()->can('voir promotions'), 403);
     }
 
     public function render()

@@ -461,7 +461,7 @@ class ImportService
         // compte orphelin, pas d'escalade de privilèges via CSV).
         $role = null;
         if (! empty($data['role'])) {
-            $privileged = ['Super Admin', 'Admin'];
+            $privileged = ['Super Administrateur', 'Administrateur'];
             $exists = Role::where('name', $data['role'])->exists();
             if (! $exists || in_array($data['role'], $privileged, true)) {
                 return false;

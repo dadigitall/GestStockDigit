@@ -62,7 +62,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('create sales'), 403);
+        abort_unless(auth()->user()->can('créer ventes'), 403);
         $this->customers = Customer::where('company_id', auth()->user()->company_id)
             ->where('is_active', true)
             ->orderBy('name')
@@ -578,7 +578,7 @@ class Index extends Component
 
     public function returnSale($saleId)
     {
-        abort_unless(auth()->user()->can('cancel sales'), 403);
+        abort_unless(auth()->user()->can('annuler ventes'), 403);
 
         $originalSale = Sale::where('company_id', auth()->user()->company_id)
             ->with('items.product')

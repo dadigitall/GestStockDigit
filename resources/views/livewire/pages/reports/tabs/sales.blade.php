@@ -17,7 +17,7 @@
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Remises</p>
             <p class="text-lg font-bold text-red-600 mt-1">{{ number_format($salesSummary['total_discount'] ?? 0, 0, ',', ' ') }} F</p>
         </div>
-        @can('view margins')
+        @can('voir marges')
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700">
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Marge brute</p>
             <p class="text-lg font-bold text-green-600 mt-1">{{ number_format($salesSummary['gross_margin'] ?? 0, 0, ',', ' ') }} F</p>
@@ -192,7 +192,7 @@
         </div>
     </div>
 
-    @can('view margins')
+    @can('voir marges')
     <!-- Marges par produit -->
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
         <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Marges par produit</h3>

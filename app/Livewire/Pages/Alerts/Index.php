@@ -18,7 +18,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view alerts'), 403);
+        abort_unless(auth()->user()->can('voir alertes'), 403);
     }
 
     public function markAsRead(int $id): void

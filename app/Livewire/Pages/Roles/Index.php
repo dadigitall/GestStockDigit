@@ -19,7 +19,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('manage roles'), 403);
+        abort_unless(auth()->user()->can('gérer rôles'), 403);
     }
 
     public function render()
@@ -55,7 +55,7 @@ class Index extends Component
     {
         // Le rôle Super Admin ne peut être modifié que par un Super Admin
         // (empêche un admin d'entreprise de réécrire les permissions du rôle racine).
-        if ($this->editingRole && $this->editingRole->name === 'Super Admin' && ! auth()->user()->hasRole('Super Admin')) {
+        if ($this->editingRole && $this->editingRole->name === 'Super Administrateur' && ! auth()->user()->hasRole('Super Administrateur')) {
             session()->flash('error', 'Le rôle Super Admin ne peut être modifié que par un Super Admin.');
 
             return;
@@ -80,7 +80,7 @@ class Index extends Component
 
     public function delete(Role $role)
     {
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'Super Administrateur') {
             return;
         }
         $role->delete();

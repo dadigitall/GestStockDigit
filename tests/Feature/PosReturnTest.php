@@ -12,7 +12,7 @@ use Livewire\Livewire;
  * Lot 2b — remboursement POS idempotent (pas de double remboursement / double restock).
  */
 test('rembourser deux fois une vente ne rembourse et ne restocke qu\'une fois', function () {
-    $user = userWithPermissions(['create sales', 'cancel sales']);
+    $user = userWithPermissions(['créer ventes', 'annuler ventes']);
     $store = Store::factory()->create(['company_id' => $user->company_id]);
     $user->update(['store_id' => $store->id]);
 

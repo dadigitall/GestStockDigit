@@ -12,7 +12,7 @@ class Index extends Component
 
     public function mount()
     {
-        abort_unless(auth()->user()->can('view exports'), 403);
+        abort_unless(auth()->user()->can('voir exports'), 403);
         $this->exportTypes = [
             'products' => ['label' => 'Produits',       'icon' => '📦', 'description' => 'Tous les produits avec prix et stocks'],
             'customers' => ['label' => 'Clients',         'icon' => '👥', 'description' => 'Liste complète des clients'],

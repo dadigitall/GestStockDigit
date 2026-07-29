@@ -82,7 +82,7 @@
                 {{ $tab === 'purchases' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
                 Achats
             </button>
-            @can('view financial reports')
+            @can('voir rapports financiers')
             <button wire:click="changeTab('financial')" class="pb-3 text-sm font-medium border-b-2 transition-colors
                 {{ $tab === 'financial' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
                 Financier
