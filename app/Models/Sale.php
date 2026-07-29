@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use InvalidArgumentException;
 
 class Sale extends Model
 {
@@ -53,6 +54,18 @@ class Sale extends Model
     public static function generateReference(?int $companyId = null): string
     {
         $companyId ??= auth()->user()?->company_id;
+
+        if ($companyId === null) {
+            // Sans entreprise, `where('company_id', null)` produit `= NULL` en
+            // SQL et ne matche jamais rien : la séquence repartirait à 000001
+            // à chaque appel et violerait l'index unique (company_id,
+            // reference). Hors contexte authentifié — seeder, commande, job —
+            // l'appelant doit passer l'identifiant explicitement.
+            throw new InvalidArgumentException(
+                'Sale::generateReference() exige un company_id explicite hors contexte authentifié.'
+            );
+        }
+
         $prefix = 'VENTE';
         $year = now()->format('Y');
         $last = self::where('company_id', $companyId)
