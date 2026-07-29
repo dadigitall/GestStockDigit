@@ -15,11 +15,11 @@ class DatabaseSeeder extends Seeder
 
         // Create or update company with XOF currency
         $company = Company::firstOrCreate(
-            ['email' => 'contact@stockflow360.com'],
+            ['email' => 'contact@stockdigit.com'],
             [
-                'name' => 'StockFlow 360° CI',
-                'legal_name' => 'StockFlow 360° SARL',
-                'email' => 'contact@stockflow360.com',
+                'name' => 'Stock Digit CI',
+                'legal_name' => 'Stock Digit SARL',
+                'email' => 'contact@stockdigit.com',
                 'phone' => '+225 01 00 00 00',
                 'address' => 'Abidjan, Côte d\'Ivoire',
                 'currency' => 'XOF',
